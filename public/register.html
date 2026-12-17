@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Daftar · NADI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages/public.css">
+</head>
+<body class="auth" data-page="register">
+  <main class="auth__box">
+    <a href="index.html" class="brand"><span class="brand__mark"><i data-lucide="activity"></i></span>NADI</a>
+    <section class="card auth__card">
+      <h1>Buat akun NADI</h1>
+      <p class="muted" id="intro">Mulai kelola usaha tani Anda.</p>
+      <form id="form" novalidate><fieldset class="roles"><legend class="field__label">Saya mendaftar sebagai</legend><label class="role-option"><input type="radio" name="role" value="owner" checked><span><b>Pemilik toko</b><small>Membuat toko baru dan kode toko</small></span></label><label class="role-option"><input type="radio" name="role" value="employee"><span><b>Karyawan</b><small>Bergabung dengan kode dari owner</small></span></label></fieldset><label class="field"><span class="field__label">Nama Lengkap</span><input class="input" name="name" type="text" autocomplete="name" maxlength="60"><span class="field__error"></span></label><label class="field" id="f-business"><span class="field__label">Nama Bisnis</span><input class="input" name="business" type="text" autocomplete="organization" maxlength="60"><span class="field__error"></span></label><label class="field" id="f-code" hidden><span class="field__label">Kode Toko</span><input class="input" name="shopCode" type="text" autocomplete="off" maxlength="20" placeholder="TANI-XXXXXX" style="text-transform:uppercase"><span class="field__error"></span></label><label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="email" ><span class="field__error"></span></label><label class="field"><span class="field__label">Kata Sandi</span><input class="input" name="password" type="password" autocomplete="new-password" ><span class="field__error"></span></label><label class="field"><span class="field__label">Ulangi Kata Sandi</span><input class="input" name="confirm" type="password" autocomplete="new-password" ><span class="field__error"></span></label><p class="form-error" role="alert" hidden></p><button type="submit" class="btn btn--primary btn--block">Daftar</button></form>
+    </section>
+    <p class="auth__foot">Sudah punya akun? <a href="login.html">Masuk</a></p>
+  </main>
+  <script src="assets/vendor/lucide.min.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/public.js"></script>
+</body>
+</html>

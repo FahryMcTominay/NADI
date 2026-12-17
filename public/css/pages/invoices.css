@@ -1,0 +1,74 @@
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-3); }
+.stack > .summary { margin: 0; }
+.back-link { display: inline-block; margin-bottom: var(--s-3); font-size: var(--fs-xs); font-weight: 700; color: var(--emerald-800); }
+
+.invoice-form { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--s-3); align-items: start; }
+.invoice-summary { position: sticky; top: calc(var(--header-h) + var(--s-3)); }
+.lines { display: flex; flex-direction: column; gap: var(--s-3); margin-bottom: var(--s-3); }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) 90px 120px 36px; gap: var(--s-2); align-items: end; }
+.line__total { align-self: center; padding-top: 20px; font-weight: 700; text-align: right; font-size: var(--fs-sm); }
+.line small { grid-column: 1 / -1; margin-top: -4px; font-size: var(--fs-xs); color: var(--muted); }
+.line small.is-over { color: var(--danger-text); font-weight: 700; }
+.sum-row { display: flex; justify-content: space-between; gap: var(--s-3); }
+.sum-row--total { padding-top: var(--s-3); border-top: 1px solid var(--border); font-size: var(--fs-lg); }
+
+.invoice-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-2); margin-bottom: var(--s-3); }
+.invoice-actions label { display: flex; align-items: center; gap: var(--s-2); margin-right: auto; font-size: var(--fs-sm); font-weight: 600; }
+.invoice-actions select { width: auto; }
+.sheet-invoice { max-width: 760px; padding: var(--s-5); }
+.sheet-invoice header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-4); }
+.sheet-invoice h2 { font-size: var(--fs-lg); }
+.sheet-invoice .right { text-align: right; }
+.sheet-invoice .totals { max-width: 280px; margin: var(--s-4) 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.void { margin-bottom: var(--s-3); padding: var(--s-3); border-radius: var(--r-btn); background: var(--danger-bg); color: var(--danger-text); font-weight: 700; }
+
+@media (max-width: 999px) {
+  .invoice-form { grid-template-columns: minmax(0, 1fr); }
+  .invoice-summary { position: static; }
+}
+@media (max-width: 767px) {
+  .summary { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+  .line { grid-template-columns: 90px minmax(0, 1fr) 44px; }
+  .line .field:first-child { grid-column: 1 / -1; }
+  .line__total { padding-top: 0; align-self: end; padding-bottom: 10px; }
+  .line .icon-btn { width: 44px; height: 44px; }
+  .sheet-invoice { padding: var(--s-4); }
+  .sheet-invoice .right { text-align: left; }
+  .invoice-actions .btn { flex: 1; min-height: 44px; }
+  .invoice-actions label { flex-basis: 100%; }
+}
+@media print {
+  .no-print { display: none !important; }
+  .content { padding: 0; }
+  .sheet-invoice { max-width: none; border: 0; padding: 0; }
+  .sheet-invoice .table-card { border: 0; padding: 0; }
+  .sheet-invoice .right { text-align: right; }
+  /* Di kertas selalu tampil sebagai tabel, walau dicetak dari ponsel. */
+  .sheet-invoice .table--cards { display: table; }
+  .sheet-invoice .table--cards thead { display: table-header-group; }
+  .sheet-invoice .table--cards tbody { display: table-row-group; }
+  .sheet-invoice .table--cards tr { display: table-row; border: 0; }
+  .sheet-invoice .table--cards td { display: table-cell; border-bottom: 1px solid var(--border); text-align: left; }
+  .sheet-invoice .table--cards td.num { text-align: right; }
+  .sheet-invoice .table--cards td::before { content: none; }
+}
+
+/* Laporan penjualan cetak */
+.report-sheet { display: none; }
+@media print {
+  body.is-printing-report .app { display: none !important; }
+  body.is-printing-report .report-sheet { display: block; color: #111; font-size: 12px; }
+  .report-sheet h1 { font-size: 20px; margin: 0; }
+  .report-sheet h2 { font-size: 16px; margin: 14px 0 4px; }
+  .report-sheet h3 { font-size: 13px; margin: 16px 0 6px; }
+  .report-sheet header { border-bottom: 2px solid #065F46; padding-bottom: 8px; }
+  .report-sheet table { width: 100%; border-collapse: collapse; }
+  .report-sheet th, .report-sheet td { border-bottom: 1px solid #ddd; padding: 4px 6px; text-align: left; }
+  .report-sheet .r { text-align: right; }
+  .report-sheet thead { display: table-header-group; }
+  .report-sheet tr { break-inside: avoid; }
+  .report-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .report-summary div { border: 1px solid #ddd; border-radius: 6px; padding: 6px 8px; }
+  .report-summary small { display: block; color: #555; }
+  .report-chart { width: 100%; max-height: 240px; object-fit: contain; }
+}

@@ -1,0 +1,20 @@
+.settings { display: flex; flex-direction: column; gap: var(--s-3); max-width: 680px; }
+.settings form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.settings .span-2 { grid-column: 1 / -1; }
+.setting { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); }
+.setting strong { display: block; font-size: var(--fs-sm); }
+.setting small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+.note { padding: var(--s-3); border-radius: var(--r-btn); background: var(--warning-bg); color: var(--warning-text); font-size: var(--fs-sm); }
+
+.notice { display: flex; align-items: flex-start; gap: var(--s-3); }
+.notice__body { flex: 1; min-width: 0; text-align: left; }
+.notice__body strong { display: block; font-size: var(--fs-sm); font-weight: 600; }
+.notice__body small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+.notice.is-unread { border-left: 4px solid var(--emerald-800); }
+.notice.is-unread strong { font-weight: 800; }
+
+@media (max-width: 767px) {
+  .settings form { grid-template-columns: minmax(0, 1fr); }
+  .settings form .btn { width: 100%; min-height: 44px; }
+  .notice .icon-btn { width: 44px; height: 44px; }
+}

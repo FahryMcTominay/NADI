@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Beranda · NADI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/pages/dashboard.css">
+</head>
+<body data-page="beranda" data-title="Beranda" data-root="">
+  <div class="app">
+    <aside class="sidebar"></aside>
+    <div>
+      <header class="header"></header>
+      <nav class="subtabs" aria-label="Sub menu"></nav>
+      <main class="content">
+        <div class="page-head">
+          <div><h2>Selamat datang kembali!</h2><p>Berikut adalah ringkasan kondisi bisnis Anda hari ini.</p></div>
+          <p id="today"></p>
+        </div>
+        <div class="stack dash">
+          <section class="dash-stats" id="stats" aria-label="Ringkasan"></section>
+
+          <section class="insight" aria-label="AI Business Insight">
+            <div><p class="insight__label">AI BUSINESS INSIGHT</p><p id="insight"></p></div>
+            <button type="button" class="btn" data-recommendations>View AI Recommendations</button>
+          </section>
+
+          <div class="dash-split">
+            <section class="card" data-owner>
+              <div class="card__head">
+                <div><h3>Pendapatan Bulanan 2026</h3><p id="revenue-note"></p></div>
+                <div class="segmented" role="group" aria-label="Rentang grafik">
+                  <button type="button" data-range="6" aria-pressed="false">6 Bulan</button>
+                  <button type="button" data-range="12" aria-pressed="true">12 Bulan</button>
+                </div>
+              </div>
+              <div class="chart"><canvas id="revenue-chart" aria-label="Grafik pendapatan bulanan" role="img"></canvas></div>
+            </section>
+            <section class="card">
+              <div class="card__head"><div><h3>Tren Inventori</h3><p>Jumlah produk per status, Jan–Des 2026</p></div></div>
+              <div class="chart"><canvas id="inventory-chart" aria-label="Grafik tren inventori" role="img"></canvas></div>
+            </section>
+            <section class="card" data-staff>
+              <div class="card__head"><div><h3>Status Stok Saat Ini</h3><p>Jumlah produk per status</p></div></div>
+              <div class="chart"><canvas id="status-chart" aria-label="Grafik status stok saat ini" role="img"></canvas></div>
+            </section>
+          </div>
+
+          <div class="dash-split">
+            <section class="card">
+              <div class="card__head"><h3>Perlu Perhatian</h3><button type="button" class="link" data-all-low>Lihat semua</button></div>
+              <div class="attention" id="attention"></div>
+            </section>
+            <section class="card">
+              <div class="card__head"><h3>Aktivitas Terbaru</h3><a class="link" href="pages/activity-logs.html" data-owner>Semua</a></div>
+              <ul class="feed" id="feed"></ul>
+            </section>
+          </div>
+
+          <div class="dash-half">
+            <section class="card" data-owner>
+              <div class="card__head"><div><h3>Performa Penjualan</h3><p>Omzet 14 hari terakhir</p></div></div>
+              <div class="chart"><canvas id="sales-chart" aria-label="Grafik omzet harian" role="img"></canvas></div>
+            </section>
+            <section class="card" data-staff>
+              <div class="card__head"><div><h3>Pengajuan Saya</h3><p>Usulan pembelian dan produk baru yang menunggu owner</p></div><a class="link" href="pages/add-product.html">Ajukan produk</a></div>
+              <ul class="feed" id="my-requests"></ul>
+            </section>
+            <section class="card">
+              <div class="card__head"><div><h3>Produk Terlaris</h3><p>5 teratas bulan ini (jumlah terjual)</p></div></div>
+              <div class="chart"><canvas id="top-chart" aria-label="Grafik produk terlaris" role="img"></canvas></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+    <nav class="bottom-nav" aria-label="Navigasi bawah"></nav>
+  </div>
+  <script src="assets/vendor/lucide.min.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="assets/vendor/chart.umd.js"></script>
+  <script src="js/recommend.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

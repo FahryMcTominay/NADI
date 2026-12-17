@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Masuk · NADI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages/public.css">
+</head>
+<body class="auth" data-page="login">
+  <main class="auth__box">
+    <a href="index.html" class="brand"><span class="brand__mark"><i data-lucide="activity"></i></span>NADI</a>
+    <section class="card auth__card">
+      <h1>Masuk ke NADI</h1>
+      <p class="muted" id="intro">Kelola operasional toko Anda.</p>
+      <p class="demo">Akun contoh (sandi <b>nadi1234</b>): owner <b>budi@tanimakmur.id</b> · karyawan <b>sari@tanimakmur.id</b></p><form id="form" novalidate><label class="field"><span class="field__label">Email</span><input class="input" name="email" type="email" autocomplete="username" ><span class="field__error"></span></label><label class="field"><span class="field__label">Kata Sandi</span><input class="input" name="password" type="password" autocomplete="current-password" ><span class="field__error"></span></label><div class="auth__row"><label><input type="checkbox" name="remember"> Ingat saya</label><a href="forgot-password.html">Lupa kata sandi?</a></div><p class="form-error" role="alert" hidden></p><button type="submit" class="btn btn--primary btn--block">Masuk</button></form>
+    </section>
+    <p class="auth__foot">Belum punya akun? <a href="register.html">Daftar</a></p>
+  </main>
+  <script src="assets/vendor/lucide.min.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/public.js"></script>
+</body>
+</html>

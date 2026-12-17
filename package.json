@@ -1,0 +1,19 @@
+{
+  "name": "nadi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NADI — Intelligent Business Operations Platform untuk Toko Tani Makmur",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test:llm": "node server/scripts/test-llm.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

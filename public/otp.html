@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Verifikasi Kode · NADI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages/public.css">
+</head>
+<body class="auth" data-page="otp">
+  <main class="auth__box">
+    <a href="index.html" class="brand"><span class="brand__mark"><i data-lucide="activity"></i></span>NADI</a>
+    <section class="card auth__card">
+      <h1>Verifikasi kode</h1>
+      <p class="muted" id="intro"></p>
+      <p class="demo" id="demo-code"></p><form id="form" novalidate><div class="otp" role="group" aria-label="Kode 6 digit"><input class="input" inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code"><input class="input" inputmode="numeric" maxlength="1" aria-label="Digit 2" autocomplete="off"><input class="input" inputmode="numeric" maxlength="1" aria-label="Digit 3" autocomplete="off"><input class="input" inputmode="numeric" maxlength="1" aria-label="Digit 4" autocomplete="off"><input class="input" inputmode="numeric" maxlength="1" aria-label="Digit 5" autocomplete="off"><input class="input" inputmode="numeric" maxlength="1" aria-label="Digit 6" autocomplete="off"></div><p class="form-error" role="alert" hidden></p><button type="submit" class="btn btn--primary btn--block">Verifikasi</button></form><button type="button" class="btn btn--block" id="resend">Kirim ulang kode</button>
+    </section>
+    <p class="auth__foot"><a href="login.html">‹ Kembali ke halaman masuk</a></p>
+  </main>
+  <script src="assets/vendor/lucide.min.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/public.js"></script>
+</body>
+</html>

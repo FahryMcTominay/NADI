@@ -1,0 +1,40 @@
+.dash-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.dash-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s-3); }
+.dash-half { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.dash .stat__value { font-size: 20px; }
+
+.insight { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-3); padding: var(--s-4) var(--s-5); border-radius: var(--r-card); background: var(--forest-900); color: var(--white); font-weight: 600; }
+.insight__label { font-size: var(--fs-xs); font-weight: 700; color: var(--mint-200); }
+.insight .btn { color: var(--text); }
+.insight .btn:hover { background: var(--green-100); }
+
+
+.attention { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--s-3); align-items: stretch; }
+.product-alert { display: flex; flex-direction: column; gap: 6px; padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--r-card); font-size: var(--fs-sm); }
+.product-alert__top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-2); }
+.product-alert__top a { font-weight: 700; }
+.product-alert small { color: var(--muted); }
+.product-alert .btn { margin-top: auto; }
+
+.feed { display: flex; flex-direction: column; gap: var(--s-3); }
+.feed li { position: relative; padding-left: 18px; font-size: var(--fs-sm); }
+.feed li::before { content: ''; position: absolute; left: 0; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+.feed li[data-type="sale"]::before { background: var(--success); }
+.feed li[data-type="stock"]::before { background: var(--info); }
+.feed li[data-type="ai"]::before { background: var(--warning); }
+.feed small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+
+@media (max-width: 1279px) {
+  .dash-split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1099px) {
+  .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-half { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .dash-stats .card { padding: var(--s-3); }
+  .dash .stat__value { font-size: 17px; }
+  .insight .btn { width: 100%; min-height: 44px; }
+  .attention { grid-template-columns: minmax(0, 1fr); }
+  .product-alert .btn, .segmented button { min-height: 40px; }
+}

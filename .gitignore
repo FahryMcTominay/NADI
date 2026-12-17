@@ -1,0 +1,13 @@
+# Rahasia: jangan pernah di-commit
+.env
+.env.local
+
+# Dependensi & berkas sementara
+node_modules/
+*.log
+npm-debug.log*
+
+# Sistem operasi
+.DS_Store
+Thumbs.db
+desktop.ini
