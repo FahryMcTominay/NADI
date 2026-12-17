@@ -1,5 +1,5 @@
 /* Beranda: semua angka dihitung dari NADI.stats. */
-document.addEventListener('DOMContentLoaded', () => {
+NADI.ready.then(() => {
   const { $, $$, icon, paintIcons, rupiah, number, escape, now, toISO, addDays, dateShort, dateLong, dayKey, MONTHS } = NADI.utils;
   const S = NADI.stats;
   const db = NADI.db;

@@ -153,8 +153,8 @@ NADI.nav = (() => {
   }
 
   async function logout() {
-    const ok = await NADI.ui.modal({ title: 'Keluar dari NADI?', message: 'Data Anda tetap tersimpan di browser ini.', confirmText: 'Keluar' });
-    if (ok) { NADI.auth.logout(); location.href = url('index.html'); }
+    const ok = await NADI.ui.modal({ title: 'Keluar dari NADI?', message: 'Anda perlu masuk kembali untuk membuka aplikasi.', confirmText: 'Keluar' });
+    if (ok) { await NADI.auth.logout(); location.href = url('index.html'); }
   }
 
   function init() {

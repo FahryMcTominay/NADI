@@ -1,5 +1,5 @@
 /* Pengaturan, notifikasi, dan log aktivitas. */
-document.addEventListener('DOMContentLoaded', () => {
+NADI.ready.then(() => {
   const { $, $$, icon, paintIcons, escape, date } = NADI.utils;
   const db = NADI.db, ui = NADI.ui, S = NADI.stats;
   const page = document.body.dataset.page;
@@ -29,11 +29,15 @@ document.addEventListener('DOMContentLoaded', () => {
   function onSubmit(rules, save) {
     const form = $('#panel form');
     form.noValidate = true;
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const values = validate(form, rules);
       if (!values) return;
-      if (save(values, form) !== false) ui.toast(db.isPersistent() ? 'Perubahan disimpan.' : 'Gagal menyimpan ke browser.', db.isPersistent() ? 'success' : 'error');
+      try {
+        const result = await save(values, form);
+        if (result === false) ui.toast('Perubahan gagal disimpan.', 'error');
+        else ui.toast('Perubahan disimpan.', 'success');
+      } catch (error) { ui.toast(error.message || 'Perubahan gagal disimpan.', 'error'); }
     });
   }
 
@@ -78,17 +82,20 @@ document.addEventListener('DOMContentLoaded', () => {
       paintIcons();
     }],
     keamanan: ['Keamanan', () => {
-      $('#panel').innerHTML = `<p class="note">Simulasi front-end: kata sandi hanya disimpan di browser ini dan <b>bukan pengamanan sungguhan</b>. Jangan pakai kata sandi asli Anda.</p>
+      $('#panel').innerHTML = `<p class="note">Kata sandi disimpan sebagai hash bcrypt di server. NADI tidak pernah menyimpan kata sandi asli.</p>
         <section class="card"><h3 class="card__title">Ubah Kata Sandi</h3><form>
         ${field('current', 'Kata sandi saat ini', '', 'type="password" autocomplete="current-password"', 'span-2')}
         ${field('next', 'Kata sandi baru', '', 'type="password" autocomplete="new-password"')}
         ${field('confirm', 'Ulangi kata sandi baru', '', 'type="password" autocomplete="new-password"')}
-        <p class="muted span-2">Kata sandi akun contoh: nadi1234</p>${submit}</form></section>`;
+        <p class="muted span-2">Minimal 8 karakter, berisi huruf dan angka.</p>${submit}</form></section>`;
       onSubmit({
-        current: (v) => (NADI.auth.checkPassword(db.currentUser(), v) ? '' : 'Kata sandi saat ini salah.'),
+        current: (v) => (v ? '' : 'Wajib diisi.'),
         next: (v) => (v.length >= 8 && /[a-z]/i.test(v) && /\d/.test(v) ? '' : 'Minimal 8 karakter, berisi huruf dan angka.'),
         confirm: (v, all) => (v && v === all.next ? '' : 'Konfirmasi tidak sama.'),
-      }, ({ next }, form) => { db.update('users', db.currentUser().id, { passwordHash: NADI.utils.hash(next) }); form.reset(); });
+      }, async ({ current, next }, form) => {
+        await NADI.api.post('/api/auth/change-password', { current, next });
+        form.reset();
+      });
     }],
     ai: ['Preferensi AI', () => {
       const p = S.prefs();

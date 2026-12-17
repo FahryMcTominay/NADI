@@ -1,5 +1,5 @@
 /* Halaman inventori. Setiap halaman dipilih lewat data-page pada <body>. */
-document.addEventListener('DOMContentLoaded', () => {
+NADI.ready.then(() => {
   const { $, $$, icon, paintIcons, rupiah, number, escape, dateShort, date, now, toISO, addDays, dayKey } = NADI.utils;
   const db = NADI.db, S = NADI.stats, ui = NADI.ui;
   const page = document.body.dataset.page;

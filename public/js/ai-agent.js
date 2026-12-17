@@ -1,5 +1,5 @@
 /* Antarmuka AI Agent Chat. Kecerdasannya ada di ai-service.js. */
-document.addEventListener('DOMContentLoaded', () => {
+NADI.ready.then(() => {
   const { $, escape, icon, paintIcons, uid, toISO, now, dayKey, dateShort, number } = NADI.utils;
   const db = NADI.db, ui = NADI.ui, ai = NADI.ai, S = NADI.stats;
   const log = $('#log'), input = $('#message'), fileInput = $('#file');

@@ -22,11 +22,7 @@ function readSlot({ label, baseUrl: baseKey, apiKey: keyKey, model: modelKey }) 
   const baseUrl = (process.env[baseKey] || '').trim();
   const apiKey = (process.env[keyKey] || '').trim();
   const model = (process.env[modelKey] || '').trim();
-  if (!baseUrl && !apiKey && !model) return null;
-  if (!baseUrl || !apiKey || !model) {
-    console.warn(`NADI: slot LLM "${label}" diabaikan karena LLM_BASE_URL, LLM_API_KEY, atau LLM_MODEL belum lengkap.`);
-    return null;
-  }
+  if (!baseUrl || !apiKey || !model) return null; /* slot kosong/tidak lengkap diabaikan */
   return { label, baseUrl: baseUrl.replace(/\/+$/, ''), apiKey, model };
 }
 
@@ -35,7 +31,17 @@ const llmProviders = SLOTS.map(readSlot).filter(Boolean);
 /* Uji koneksi LLM boleh dimatikan di hosting agar kuota tidak dipakai orang lain. */
 const allowLlmTest = process.env.ALLOW_LLM_TEST ? process.env.ALLOW_LLM_TEST === 'true' : !isProd;
 
+/* Database MySQL/MariaDB (Laragon/XAMPP lokal: root tanpa sandi). */
+const db = {
+  host: process.env.DB_HOST || '127.0.0.1',
+  port: Number(process.env.DB_PORT) || 3306,
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  name: process.env.DB_NAME || 'nadi',
+};
+
 module.exports = {
+  db,
   root: ROOT,
   publicDir: path.join(ROOT, 'public'),
   port: Number(process.env.PORT) || 3000,

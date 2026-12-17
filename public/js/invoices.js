@@ -1,5 +1,5 @@
 /* Invoice dan riwayat penjualan. */
-document.addEventListener('DOMContentLoaded', () => {
+NADI.ready.then(() => {
   const { $, $$, icon, paintIcons, rupiah, number, escape, date, dateShort, toISO, now, addDays, dayKey } = NADI.utils;
   const db = NADI.db, S = NADI.stats, ui = NADI.ui;
   const page = document.body.dataset.page;

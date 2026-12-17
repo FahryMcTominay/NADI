@@ -1,5 +1,5 @@
 /* Pusat persetujuan: keputusan atas rekomendasi AI selalu di tangan pengguna. */
-document.addEventListener('DOMContentLoaded', () => {
+NADI.ready.then(() => {
   const { $, escape, icon, paintIcons, rupiah, date, dateLong } = NADI.utils;
   const db = NADI.db, S = NADI.stats, ui = NADI.ui;
   const page = document.body.dataset.page;

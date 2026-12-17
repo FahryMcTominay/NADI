@@ -1,5 +1,5 @@
 /* Titik masuk tiap halaman. */
-document.addEventListener('DOMContentLoaded', () => {
+NADI.ready.then(() => {
   NADI.db.load();
   NADI.nav.init();
   NADI.utils.paintIcons();

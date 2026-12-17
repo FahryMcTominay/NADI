@@ -1,11 +1,19 @@
 /* Endpoint kesehatan: bukti server hidup, dan uji sambungan keluar ke LLM. */
 const express = require('express');
 const config = require('../config');
+const db = require('../db');
 const llm = require('../services/llm');
 
 const router = express.Router();
 
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
+  let database = 'terhubung';
+  try {
+    await db.ping();
+  } catch (error) {
+    database = 'gagal terhubung';
+    console.error('NADI health: database tidak bisa dihubungi —', error.message);
+  }
   res.json({
     ok: true,
     app: 'NADI',
@@ -13,7 +21,7 @@ router.get('/', (req, res) => {
     env: config.nodeEnv,
     time: new Date().toISOString(),
     uptimeSeconds: Math.round(process.uptime()),
-    database: 'belum terhubung (Tahap 2)',
+    database,
     llmProviders: config.llmProviders.map((p) => `${p.label}: ${p.model}`),
   });
 });
