@@ -259,6 +259,16 @@ CREATE TABLE IF NOT EXISTS otp (
   KEY idx_otp_email (email, tujuan, terpakai)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Pembatas laju sederhana per IP untuk aksi sensitif (pendaftaran, kirim OTP, reset sandi).
+CREATE TABLE IF NOT EXISTS batas_aksi (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  kunci VARCHAR(40) NOT NULL,
+  ip VARCHAR(45) NOT NULL DEFAULT '',
+  waktu DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_batas (kunci, ip, waktu)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Catatan setiap panggilan LLM (untuk kuota dan audit).
 CREATE TABLE IF NOT EXISTS penggunaan_ai (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

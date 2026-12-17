@@ -123,4 +123,4 @@ async function changePassword(userId, current, nextPassword) {
   await db.query('UPDATE pengguna SET password_hash = ? WHERE id = ?', [hash, userId]);
 }
 
-module.exports = { SESSION_COOKIE, BCRYPT_ROUNDS, VALID_ROLES, VALID_STATUSES, toClientUser, userFromToken, login, logout, changePassword, hashPassword: (plain) => bcrypt.hash(plain, BCRYPT_ROUNDS) };
+module.exports = { SESSION_COOKIE, BCRYPT_ROUNDS, VALID_ROLES, VALID_STATUSES, toClientUser, createSession, userFromToken, login, logout, changePassword, hashPassword: (plain) => bcrypt.hash(plain, BCRYPT_ROUNDS) };

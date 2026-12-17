@@ -3,7 +3,7 @@
 ## Menjalankan
 Prasyarat: Node.js 22 atau lebih baru dan MySQL/MariaDB (Laragon atau XAMPP) sedang berjalan.
 
-1. Salin `.env.example` menjadi `.env`, lalu isi API key LLM dan (bila perlu) kredensial database.
+1. Salin `.env.example` menjadi `.env`, lalu isi API key LLM, kredensial database, dan SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`) untuk email OTP pendaftaran/lupa sandi.
 2. `npm install`
 3. `npm run db:setup` lalu `npm run db:seed` (membuat database `nadi`, tabel, dan data contoh).
 4. `npm start`, lalu buka http://localhost:3000
@@ -33,7 +33,7 @@ Prasyarat: Node.js 22 atau lebih baru dan MySQL/MariaDB (Laragon atau XAMPP) sed
 
 ## Masuk
 Akun contoh (sandi `nadi1234`): owner `budi@tanimakmur.id`, karyawan `sari@tanimakmur.id`, dan `agus@tanimakmur.id` (menunggu persetujuan).
-Login diverifikasi server: kata sandi di-hash bcrypt, sesi memakai cookie `HttpOnly`. Halaman pendaftaran/OTP/lupa sandi lewat email sedang disiapkan (Tahap 2b).
+Login, pendaftaran, lupa sandi, dan ubah sandi diverifikasi server: kata sandi di-hash bcrypt, sesi memakai cookie `HttpOnly`, dan kode OTP 6 digit dikirim lewat email (berlaku 5 menit, maksimal 5 percobaan, kirim ulang setelah 30 detik). Pendaftaran owner membuat toko baru beserta kode toko; pendaftaran karyawan memakai kode toko dan menunggu persetujuan owner. Bila SMTP belum diisi di `.env`, permintaan kode ditolak dengan pesan "Pengiriman email belum dikonfigurasi di server."
 
 ## Catatan
 - Tanggal "hari ini" dikunci ke 13 Des 2026 agar sama dengan mockup (`NADI.config.demoDate` di `js/utils.js`; isi `null` untuk tanggal asli).
@@ -44,6 +44,6 @@ Login diverifikasi server: kata sandi di-hash bcrypt, sesi memakai cookie `HttpO
 - Owner membuat toko dan mendapat **Kode Toko** (Pengaturan > Tim). Karyawan mendaftar dengan kode itu, lalu berstatus *menunggu* sampai owner menyetujui. Owner juga dapat menolak, menonaktifkan, mereset sandi, dan mengganti kode.
 - Akun contoh (sandi `nadi1234`): owner `budi@tanimakmur.id`, karyawan `sari@tanimakmur.id`, dan `agus@tanimakmur.id` yang masih menunggu persetujuan.
 - Karyawan: bisa memakai AI Chat (tanpa data keuangan), melihat stok, membuat invoice, mencatat barang masuk, dan mengusulkan pembelian. Karyawan tidak bisa menyetujui, melihat omzet, margin, atau harga beli, mengubah atau menghapus produk, dan membuka log aktivitas.
-- **Status migrasi:** login, logout, ubah sandi, dan cek peran halaman sudah diverifikasi server. Data bisnis (produk, invoice, dll.) masih di LocalStorage browser dan baru dipindah ke server pada Tahap 3; sampai saat itu pembatasan data keuangan untuk karyawan belum ditegakkan server. Pendaftaran akun baru lewat server menyusul di Tahap 2b.
+- **Status migrasi:** login, logout, pendaftaran akun (OTP email), lupa/reset sandi, ubah sandi, dan cek peran halaman sudah diverifikasi server. Data bisnis (produk, invoice, dll.) masih di LocalStorage browser dan baru dipindah ke server pada Tahap 3; sampai saat itu pembatasan data keuangan untuk karyawan belum ditegakkan server. Persetujuan karyawan baru (halaman Pengaturan > Tim) masih ditulis ke LocalStorage dan dipindah ke server pada Tahap 6.
 - Karyawan dapat **mengajukan produk baru** (menu Ajukan Produk). Produk baru masuk inventori hanya setelah owner menyetujuinya di Persetujuan.
 - Owner dapat mencetak **Laporan Penjualan** dari halaman Riwayat Penjualan (ringkasan, rekap per produk, dan semua transaksi pada periode terpilih).

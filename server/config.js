@@ -40,8 +40,21 @@ const db = {
   name: process.env.DB_NAME || 'nadi',
 };
 
+/* SMTP untuk kode OTP (pendaftaran & reset kata sandi). */
+const smtp = {
+  host: (process.env.SMTP_HOST || '').trim(),
+  port: Number(process.env.SMTP_PORT) || 465,
+  secure: (process.env.SMTP_SECURE || 'true').trim() === 'true',
+  user: (process.env.SMTP_USER || '').trim(),
+  pass: (process.env.SMTP_PASS || '').trim(),
+  from: (process.env.MAIL_FROM || process.env.SMTP_USER || '').trim(),
+};
+const mailConfigured = Boolean(smtp.host && smtp.user && smtp.pass && smtp.from);
+
 module.exports = {
   db,
+  smtp,
+  mailConfigured,
   root: ROOT,
   publicDir: path.join(ROOT, 'public'),
   port: Number(process.env.PORT) || 3000,
