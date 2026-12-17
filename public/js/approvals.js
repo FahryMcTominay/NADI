@@ -51,7 +51,7 @@ NADI.ready.then(() => {
 
     function render() {
       const a = db.find('approvals', id);
-      if (!a) { $('#detail').innerHTML = ui.state('error', 'Rekomendasi tidak ditemukan', 'Data mungkin sudah direset.'); paintIcons(); return; }
+      if (!a) { $('#detail').innerHTML = ui.state('error', 'Rekomendasi tidak ditemukan', 'Data mungkin sudah dihapus.'); paintIcons(); return; }
       const cost = (i) => i.recommendedQty * i.unitCost;
       const changed = a.status === 'Pending' && a.items.some((i) => { const p = db.find('products', i.productId); return !p || p.stock !== i.currentStock; });
       $('#detail').innerHTML = `
@@ -80,7 +80,7 @@ NADI.ready.then(() => {
         : { title: 'Tolak rekomendasi?', message: 'Tidak ada pembelian yang dibuat.', confirmText: 'Reject', variant: 'danger', input: { label: 'Alasan (opsional)', placeholder: 'Contoh: menunggu harga turun' } });
       if (!answer) return;
       try {
-        db.decideApproval(id, status, answer.value);
+        await db.decideApproval(id, status, answer.value);
         ui.toast(approve ? 'Rekomendasi disetujui.' : 'Rekomendasi ditolak.');
       } catch (error) { ui.toast(error.message, 'error'); render(); }
     }

@@ -28,6 +28,7 @@ NADI.auth = (() => {
   async function logout() {
     try { await NADI.api.post('/api/auth/logout'); } catch { /* sesi di memori tetap dibersihkan */ }
     current = null;
+    NADI.db?.clear();
   }
 
   /* Tujuan setelah login: hanya halaman aplikasi sendiri. */
@@ -61,8 +62,22 @@ NADI.auth = (() => {
     : Promise.resolve());
   const never = () => new Promise(() => {});
 
-  /* Bila guard memindahkan halaman, NADI.ready sengaja tidak pernah selesai agar halaman tidak sempat dirender. */
-  NADI.ready = Promise.all([domReady(), refresh().catch(() => null)]).then(() => (guard() ? current : never()));
+  /* Bila guard memindahkan halaman, NADI.ready sengaja tidak pernah selesai agar halaman tidak sempat dirender.
+     Untuk halaman aplikasi yang sudah login, data toko diambil dari server dulu sebelum halaman dirender. */
+  async function init() {
+    await domReady();
+    await refresh().catch(() => { current = null; });
+    if (!guard()) return never();
+    if (current && document.querySelector('.app')) {
+      try { await NADI.db.fetchData(); }
+      catch (error) {
+        if (error.status === 401) { current = null; guard(); return never(); }
+        NADI.ui?.toast(error.message || 'Gagal memuat data toko. Muat ulang halaman.', 'error');
+      }
+    }
+    return current;
+  }
+  NADI.ready = init();
 
   return { user, isOwner, can, login, logout, refresh, safeNext };
 })();

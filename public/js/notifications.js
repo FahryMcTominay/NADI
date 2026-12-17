@@ -77,8 +77,11 @@ NADI.ui = (() => {
     document.body.append(dlg);
     $('[data-cancel]', dlg).onclick = () => dlg.close();
     dlg.addEventListener('close', () => dlg.remove());
-    $('form', dlg).onsubmit = (e) => {
+    const submitButton = $('button[type="submit"]', dlg);
+    const errorBox = $('.form-error', dlg);
+    $('form', dlg).onsubmit = async (e) => {
       e.preventDefault();
+      errorBox.hidden = true;
       const values = {};
       let valid = true;
       fields.forEach((f) => {
@@ -94,8 +97,10 @@ NADI.ui = (() => {
         values[f.name] = f.type === 'number' ? number : raw;
       });
       if (!valid) return;
-      try { onSave(values); dlg.close(); }
-      catch (error) { const box = $('.form-error', dlg); box.textContent = error.message; box.hidden = false; }
+      /* onSave boleh async (mis. mengirim ke server); dialog tetap terbuka bila gagal. */
+      submitButton.disabled = true;
+      try { await onSave(values); dlg.close(); }
+      catch (error) { errorBox.textContent = error.message; errorBox.hidden = false; submitButton.disabled = false; }
     };
     dlg.showModal();
   }

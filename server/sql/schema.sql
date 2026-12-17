@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS invoice_item (
   PRIMARY KEY (id),
   KEY idx_item_invoice (invoice_id),
   KEY idx_item_produk (toko_id, produk_id),
+  CONSTRAINT fk_item_toko FOREIGN KEY (toko_id) REFERENCES toko (id) ON DELETE CASCADE,
   CONSTRAINT fk_item_invoice FOREIGN KEY (invoice_id) REFERENCES invoice (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -110,7 +111,8 @@ CREATE TABLE IF NOT EXISTS pergerakan_stok (
   referensi VARCHAR(120) NULL,
   PRIMARY KEY (id),
   KEY idx_mov_tanggal (toko_id, tanggal),
-  KEY idx_mov_produk (toko_id, produk_id)
+  KEY idx_mov_produk (toko_id, produk_id),
+  CONSTRAINT fk_mov_toko FOREIGN KEY (toko_id) REFERENCES toko (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS approval (
@@ -144,6 +146,7 @@ CREATE TABLE IF NOT EXISTS approval_item (
   alasan VARCHAR(500) NULL,
   PRIMARY KEY (id),
   KEY idx_approval_item (approval_id),
+  CONSTRAINT fk_approval_item_toko FOREIGN KEY (toko_id) REFERENCES toko (id) ON DELETE CASCADE,
   CONSTRAINT fk_approval_item FOREIGN KEY (approval_id) REFERENCES approval (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -200,6 +203,7 @@ CREATE TABLE IF NOT EXISTS pesan (
   lampiran VARCHAR(255) NULL,
   PRIMARY KEY (id),
   KEY idx_pesan_percakapan (percakapan_id, urutan),
+  CONSTRAINT fk_pesan_toko FOREIGN KEY (toko_id) REFERENCES toko (id) ON DELETE CASCADE,
   CONSTRAINT fk_pesan_percakapan FOREIGN KEY (percakapan_id) REFERENCES percakapan (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -279,5 +283,6 @@ CREATE TABLE IF NOT EXISTS penggunaan_ai (
   prompt_tokens INT NOT NULL DEFAULT 0,
   completion_tokens INT NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
-  KEY idx_ai_toko_waktu (toko_id, waktu)
+  KEY idx_ai_toko_waktu (toko_id, waktu),
+  CONSTRAINT fk_ai_toko FOREIGN KEY (toko_id) REFERENCES toko (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

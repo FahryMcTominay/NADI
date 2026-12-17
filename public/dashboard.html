@@ -35,7 +35,7 @@
           <div class="dash-split">
             <section class="card" data-owner>
               <div class="card__head">
-                <div><h3>Pendapatan Bulanan 2026</h3><p id="revenue-note"></p></div>
+                <div><h3 id="revenue-title">Pendapatan Bulanan</h3><p id="revenue-note"></p></div>
                 <div class="segmented" role="group" aria-label="Rentang grafik">
                   <button type="button" data-range="6" aria-pressed="false">6 Bulan</button>
                   <button type="button" data-range="12" aria-pressed="true">12 Bulan</button>
@@ -44,7 +44,7 @@
               <div class="chart"><canvas id="revenue-chart" aria-label="Grafik pendapatan bulanan" role="img"></canvas></div>
             </section>
             <section class="card">
-              <div class="card__head"><div><h3>Tren Inventori</h3><p>Jumlah produk per status, Jan–Des 2026</p></div></div>
+              <div class="card__head"><div><h3>Tren Inventori</h3><p id="inventory-note">Jumlah produk per status</p></div></div>
               <div class="chart"><canvas id="inventory-chart" aria-label="Grafik tren inventori" role="img"></canvas></div>
             </section>
             <section class="card" data-staff>
@@ -85,7 +85,6 @@
   </div>
   <script src="assets/vendor/lucide.min.js"></script>
   <script src="js/utils.js"></script>
-  <script src="js/data.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>

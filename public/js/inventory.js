@@ -27,9 +27,11 @@ NADI.ready.then(() => {
     const pending = S.pendingFor(id);
     const ok = await ui.modal({ title: `Hapus ${p.name}?`, message: `Produk akan dihapus permanen. Riwayat invoice dan stok tetap disimpan.${pending ? ' Produk ini masih ada di rekomendasi yang menunggu persetujuan.' : ''}`, confirmText: 'Hapus', variant: 'danger' });
     if (!ok) return false;
-    db.deleteProduct(id);
-    ui.toast('Produk dihapus.');
-    return true;
+    try {
+      await db.deleteProduct(id);
+      ui.toast('Produk dihapus.');
+      return true;
+    } catch (error) { ui.toast(error.message, 'error'); return false; }
   }
 
   /* --- Ubah stok (penjualan dicatat lewat invoice agar omzet ikut tercatat) --- */
@@ -49,9 +51,9 @@ NADI.ready.then(() => {
         { name: 'qty', label: `Jumlah (${p.unit})`, type: 'number', min: 1, required: true, hint: `Stok sekarang: ${p.stock} ${p.unit}` },
         { name: 'reference', label: 'Referensi / keterangan', required: true },
       ],
-      onSave: ({ kind, qty, reference }) => {
+      onSave: async ({ kind, qty, reference }) => {
         const [, type, sign] = ADJUSTMENTS[kind];
-        db.adjustStock(id, qty * sign, type, reference);
+        await db.adjustStock(id, qty * sign, type, reference);
         ui.toast('Stok diperbarui.');
       },
     });
@@ -136,7 +138,7 @@ NADI.ready.then(() => {
       ui.form({
         title: id ? 'Edit kategori' : 'Tambah kategori',
         fields: [{ name: 'name', label: 'Nama kategori', required: true, value: id ? db.find('categories', id).name : '' }],
-        onSave: ({ name }) => { db.saveCategory(name, id); ui.toast('Kategori disimpan.'); },
+        onSave: async ({ name }) => { await db.saveCategory(name, id); ui.toast('Kategori disimpan.'); },
       });
     }
     async function remove(id) {
@@ -147,7 +149,10 @@ NADI.ready.then(() => {
         if (go) location.href = `products.html?category=${id}`;
         return;
       }
-      if (await ui.modal({ title: `Hapus kategori ${c.name}?`, message: 'Tindakan ini tidak bisa dibatalkan.', confirmText: 'Hapus', variant: 'danger' })) { db.deleteCategory(id); ui.toast('Kategori dihapus.'); }
+      if (await ui.modal({ title: `Hapus kategori ${c.name}?`, message: 'Tindakan ini tidak bisa dibatalkan.', confirmText: 'Hapus', variant: 'danger' })) {
+        try { await db.deleteCategory(id); ui.toast('Kategori dihapus.'); }
+        catch (error) { ui.toast(error.message, 'error'); }
+      }
     }
     $('#q').addEventListener('input', render);
     document.addEventListener('click', (e) => {
@@ -180,6 +185,9 @@ NADI.ready.then(() => {
     const el = form.elements;
     let image = product?.image || '';
     let dirty = false;
+    if (!db.all('categories').length) {
+      form.insertAdjacentHTML('afterbegin', '<p class="note span-2">Belum ada kategori produk. Buat dulu di halaman <a href="categories.html">Kategori Produk</a>.</p>');
+    }
     el.categoryId.innerHTML = options([['', 'Pilih kategori'], ...db.all('categories').map((c) => [c.id, c.name])], product?.categoryId || '');
     if (product) {
       ['name', 'sku', 'unit', 'supplier', 'buyPrice', 'sellPrice', 'stock', 'minStock', 'description'].forEach((k) => { el[k].value = product[k]; });
@@ -193,7 +201,7 @@ NADI.ready.then(() => {
     };
     preview();
 
-    /* Perkecil gambar agar muat di LocalStorage. */
+    /* Perkecil gambar agar ringan disimpan di database. */
     $('#image').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -250,12 +258,12 @@ NADI.ready.then(() => {
       }
       try {
         if (staff) {
-          db.proposeProduct(values);
+          await db.proposeProduct(values);
           dirty = false;
           location.href = 'approvals.html?sent=1';
           return;
         }
-        const saved = db.saveProduct(values, id);
+        const saved = await db.saveProduct(values, id);
         dirty = false;
         location.href = `product-detail.html?id=${saved.id}&saved=1`;
       } catch (error) {
@@ -306,7 +314,7 @@ NADI.ready.then(() => {
       const month = sales.filter((s) => dayKey(s.inv.date) >= S.daysAgo(29));
       const income = month.reduce((sum, s) => sum + s.l.qty * s.l.price, 0);
       const owner = NADI.auth.isOwner();
-      const margin = p.sellPrice - p.buyPrice;
+      const margin = owner ? p.sellPrice - p.buyPrice : 0;
       const moves = db.all('stockMovements').filter((m) => m.productId === id).sort((a, b) => b.date.localeCompare(a.date));
       const status = S.status(p);
       const pending = S.pendingFor(id);
@@ -346,7 +354,7 @@ NADI.ready.then(() => {
           ${moves.length ? table(movementHead, moves.slice(0, movementLimit).map(movementRow).join('')) : ui.state('empty', 'Belum ada pergerakan', 'Perubahan stok akan muncul di sini.')}
           ${moves.length > movementLimit ? `<div class="pager"><button type="button" class="btn" data-more="moves">Tampilkan lebih banyak</button></div>` : ''}</section>
         <section><h3 class="section-title">Riwayat Penjualan</h3>
-          ${sales.length ? table([['Invoice'], ['Tanggal'], ['Jumlah', 'num'], ['Total', 'num']], sales.slice(0, salesLimit).map(({ inv, l }) => `<tr><td data-label="Invoice"><a href="invoice-detail.html?id=${inv.id}">${inv.number}</a></td><td data-label="Tanggal">${date(inv.date)}</td><td data-label="Jumlah" class="num">${l.qty}</td><td data-label="Total" class="num">${rupiah(l.qty * l.price)}</td></tr>`).join('')) : ui.state('empty', 'Belum ada penjualan', 'Penjualan dari invoice akan muncul di sini.')}
+          ${sales.length ? table([['Invoice'], ['Tanggal'], ['Jumlah', 'num'], ...(owner ? [['Total', 'num']] : [])], sales.slice(0, salesLimit).map(({ inv, l }) => `<tr><td data-label="Invoice"><a href="invoice-detail.html?id=${inv.id}">${inv.number}</a></td><td data-label="Tanggal">${date(inv.date)}</td><td data-label="Jumlah" class="num">${l.qty}</td>${owner ? `<td data-label="Total" class="num">${rupiah(l.qty * l.price)}</td>` : ''}</tr>`).join('')) : ui.state('empty', 'Belum ada penjualan', 'Penjualan dari invoice akan muncul di sini.')}
           ${sales.length > salesLimit ? `<div class="pager"><button type="button" class="btn" data-more="sales">Tampilkan lebih banyak</button></div>` : ''}</section>`;
       paintIcons();
       drawChart(p.unit);

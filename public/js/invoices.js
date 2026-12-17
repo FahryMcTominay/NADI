@@ -77,6 +77,14 @@ NADI.ready.then(() => {
     }
 
     const form = $('#invoice-form');
+    /* Toko baru belum punya produk: tampilkan penjelasan, jangan biarkan formulir kosong dikirim. */
+    if (!products().length) {
+      $('#lines').innerHTML = ui.state('empty', 'Belum ada produk', 'Tambahkan produk terlebih dahulu sebelum membuat invoice.');
+      $('[data-add-line]', form).hidden = true;
+      $('button[type="submit"]', form).disabled = true;
+      paintIcons();
+      return;
+    }
     form.addEventListener('input', (e) => {
       dirty = true;
       $('#error').hidden = true;
@@ -93,18 +101,21 @@ NADI.ready.then(() => {
       const remove = e.target.closest('[data-remove]');
       if (remove) { lines.splice(Number(remove.dataset.remove), 1); dirty = true; renderLines(); }
     });
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const button = $('button[type="submit"]', form);
+      if (button) button.disabled = true;
       try {
-        const invoice = db.createInvoice({
+        const invoice = await db.createInvoice({
           customer: $('#customer').value.trim(), lines, discount: Number($('#discount').value || 0),
           paymentMethod: $('#method').value, status: $('#pay-status').value,
         });
         dirty = false;
-        location.href = `invoice-detail.html?id=${invoice.id}&saved=1`;
+        location.href = `invoice-detail.html?id=${encodeURIComponent(invoice.id)}&saved=1`;
       } catch (error) {
         $('#error').textContent = error.message;
         $('#error').hidden = false;
+        if (button) button.disabled = false;
       }
     });
     window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
@@ -117,7 +128,7 @@ NADI.ready.then(() => {
     const id = params.get('id');
     function render() {
       const inv = db.find('invoices', id);
-      if (!inv) { $('#detail').innerHTML = ui.state('error', 'Invoice tidak ditemukan', 'Data mungkin sudah direset.'); paintIcons(); return; }
+      if (!inv) { $('#detail').innerHTML = ui.state('error', 'Invoice tidak ditemukan', 'Invoice mungkin sudah dihapus.'); paintIcons(); return; }
       const shop = db.load().business;
       const void_ = inv.status === 'Dibatalkan';
       $('#detail').innerHTML = `
@@ -142,17 +153,19 @@ NADI.ready.then(() => {
         </article>`;
       paintIcons();
     }
-    document.addEventListener('change', (e) => {
+    document.addEventListener('change', async (e) => {
       if (e.target.id !== 'set-status') return;
-      db.update('invoices', id, { status: e.target.value });
-      ui.toast('Status pembayaran diperbarui.');
+      try {
+        await db.setInvoiceStatus(id, e.target.value);
+        ui.toast('Status pembayaran diperbarui.');
+      } catch (error) { ui.toast(error.message, 'error'); render(); }
     });
     document.addEventListener('click', async (e) => {
       if (e.target.closest('[data-print]')) window.print();
       if (!e.target.closest('[data-cancel-invoice]')) return;
       const ok = await ui.modal({ title: 'Batalkan invoice?', message: 'Stok dikembalikan dan invoice tidak dihitung dalam omzet. Tindakan ini tidak bisa diurungkan.', confirmText: 'Batalkan invoice', cancelText: 'Kembali', variant: 'danger' });
       if (!ok) return;
-      try { db.cancelInvoice(id); ui.toast('Invoice dibatalkan, stok dikembalikan.'); }
+      try { await db.cancelInvoice(id); ui.toast('Invoice dibatalkan, stok dikembalikan.'); }
       catch (error) { ui.toast(error.message, 'error'); }
     });
     document.addEventListener('nadi:change', render);

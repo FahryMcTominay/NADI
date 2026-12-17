@@ -57,6 +57,7 @@ NADI.ready.then(() => {
   function renderRevenue() {
     const data = S.monthlyRevenue().slice(-range);
     const label = (m) => MONTHS[Number(m.month.slice(5)) - 1];
+    $('#revenue-title').textContent = `Pendapatan Bulanan ${now().getFullYear()}`;
     $('#revenue-note').textContent = `Dalam juta Rupiah · ${MONTHS[now().getMonth()]} s.d. tanggal ${now().getDate()}`;
     draw('revenue-chart', {
       type: 'bar',
@@ -68,6 +69,7 @@ NADI.ready.then(() => {
 
   function renderInventory() {
     const month = dayKey(toISO(now())).slice(0, 7);
+    $('#inventory-note').textContent = `Jumlah produk per status, Jan–Des ${now().getFullYear()}`;
     const low = S.lowStock().length, out = S.outOfStock().length;
     const rows = db.all('sales').filter((s) => s.month < month).concat({ month, low, out, available: db.all('products').length - low - out });
     const line = (label, key, color) => ({ label, data: rows.map((r) => r[key]), borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .25 });
@@ -143,7 +145,9 @@ NADI.ready.then(() => {
   }
 
   function render() {
-    renderStats(); renderRevenue(); renderInventory(); renderSales(); renderAttention(); renderFeed();
+    renderStats();
+    if (NADI.auth.isOwner()) renderRevenue();
+    renderInventory(); renderSales(); renderAttention(); renderFeed();
     paintIcons();
   }
   render();

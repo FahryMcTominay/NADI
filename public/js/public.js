@@ -47,9 +47,11 @@ NADI.ready.then(() => {
 
   const PAGES = {
     landing() {
-      const db = NADI.db;
-      const st = { products: db.all('products').length, invoices: db.all('invoices').length };
-      $$('[data-stat]').forEach((el) => { el.textContent = NADI.utils.number(st[el.dataset.stat]); });
+      /* Angka di halaman depan adalah jumlah total di database (tanpa data bisnis), jadi bisa dilihat tanpa login. */
+      NADI.api.get('/api/public/stats').then((res) => {
+        const st = { products: res.products, invoices: res.invoices };
+        $$('[data-stat]').forEach((el) => { el.textContent = NADI.utils.number(st[el.dataset.stat] ?? 0); });
+      }).catch(() => { /* angka tetap "-" bila server tidak bisa dihubungi */ });
       if (!auth.user()) return;
       $('#demo').href = 'dashboard.html';
       $('#signin').textContent = 'Buka Aplikasi'; $('#signin').href = 'dashboard.html';

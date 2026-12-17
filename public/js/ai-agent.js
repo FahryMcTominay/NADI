@@ -1,6 +1,6 @@
 /* Antarmuka AI Agent Chat. Kecerdasannya ada di ai-service.js. */
 NADI.ready.then(() => {
-  const { $, escape, icon, paintIcons, uid, toISO, now, dayKey, dateShort, number } = NADI.utils;
+  const { $, escape, icon, paintIcons, toISO, now, dayKey, dateShort, number } = NADI.utils;
   const db = NADI.db, ui = NADI.ui, ai = NADI.ai, S = NADI.stats;
   const log = $('#log'), input = $('#message'), fileInput = $('#file');
   const me = NADI.auth.user();
@@ -14,11 +14,12 @@ NADI.ready.then(() => {
   const time = (iso) => `${dayKey(iso) === dayKey(toISO(now())) ? '' : `${dateShort(iso)}, `}${iso.slice(11, 16).replace(':', '.')}`;
   const lastReply = (chat) => [...(chat?.messages || [])].reverse().find((m) => m.role === 'ai');
 
-  /* Percakapan contoh dibalas saat pertama dibuka. */
-  function hydrate(chat) {
+  /* Percakapan contoh dibalas saat pertama dibuka; balasannya disimpan ke server. */
+  async function hydrate(chat) {
     if (!chat?.seeded) return;
     const reply = ai.analyze(chat.messages[0].text);
-    db.update('chatHistory', chat.id, { seeded: false, messages: [...chat.messages, { role: 'ai', date: chat.messages[0].date, ...reply }] });
+    try { await db.addChatMessage(chat.id, { role: 'ai', text: reply.text, block: reply }); }
+    catch (error) { console.warn('NADI AI:', error); }
   }
 
   /* Status persetujuan untuk sebuah balasan berisi rekomendasi. */
@@ -123,9 +124,9 @@ NADI.ready.then(() => {
       const reply = await ai.respond(question.text);
       await wait(S.prefs().animate ? 350 : 0);
       if (question.attachment) reply.text = `Lampiran "${question.attachment}" diterima, tetapi simulasi ini belum membaca isi file. ${reply.text}`;
-      const current = db.find('chatHistory', chatId);
+      /* Balasan disimpan ke server (tabel pesan); cache & tampilan ikut diperbarui dari respons. */
+      await db.addChatMessage(chatId, { role: 'ai', text: reply.text, block: reply });
       running = null;
-      if (current) db.update('chatHistory', chatId, { updatedAt: toISO(now()), messages: [...current.messages, { role: 'ai', date: toISO(now()), ...reply }] });
     } catch (error) {
       console.warn('NADI AI:', error);
       running = null;
@@ -134,20 +135,18 @@ NADI.ready.then(() => {
     render(true);
   }
 
-  function ask(text) {
+  async function ask(text) {
     if (running || !text.trim()) return;
-    const date = toISO(now());
-    const message = { role: 'user', text: text.trim(), date, ...(attachment && { attachment }) };
-    let chat = active();
-    if (chat) db.update('chatHistory', chat.id, { updatedAt: date, messages: [...chat.messages, message] });
-    else {
-      const title = message.text.length > 34 ? `${message.text.slice(0, 33)}…` : message.text;
-      chat = db.insert('chatHistory', { id: uid('CHT'), userId: me.id, title, updatedAt: date, messages: [message] });
-      activeId = chat.id;
-    }
-    input.value = '';
-    setAttachment('');
-    answer(chat.id);
+    const clean = text.trim();
+    const title = clean.length > 34 ? `${clean.slice(0, 33)}…` : clean;
+    try {
+      const chat = active();
+      if (chat) await db.addChatMessage(chat.id, { role: 'user', text: clean, attachment: attachment || undefined });
+      else activeId = await db.createChat({ title, text: clean, attachment: attachment || undefined });
+      input.value = '';
+      setAttachment('');
+      answer(activeId);
+    } catch (error) { ui.toast(error.message, 'error'); }
   }
 
   function setAttachment(name) {
@@ -158,16 +157,17 @@ NADI.ready.then(() => {
     paintIcons();
   }
 
-  function submit(index) {
+  async function submit(index) {
     const chat = active();
-    const message = chat.messages[index];
-    const approval = db.submitRecommendation(message.recommendation.items, message.recommendation.explanation);
-    if (!approval) { ui.toast('Produk dalam rekomendasi ini sudah tidak ada.', 'error'); return null; }
-    message.approvalId = approval.id;
-    db.update('chatHistory', chat.id, { messages: chat.messages });
-    ui.toast('Diajukan untuk persetujuan.');
-    render();
-    return approval;
+    const message = chat?.messages[index];
+    if (!message?.recommendation) return null;
+    try {
+      const approval = await db.submitRecommendation(message.recommendation.items, message.recommendation.explanation);
+      if (!approval?.id) { ui.toast('Produk dalam rekomendasi ini sudah tidak ada.', 'error'); return null; }
+      await db.setChatApproval(chat.id, index + 1, approval.id);
+      ui.toast('Diajukan untuk persetujuan.');
+      return approval;
+    } catch (error) { ui.toast(error.message, 'error'); return null; }
   }
 
   function open(id) {
@@ -205,7 +205,10 @@ NADI.ready.then(() => {
     else if (d.open) open(d.open);
     else if (d.drop) {
       if (running?.id === d.drop) { ui.toast('Tunggu sampai jawaban selesai.', 'warning'); return; }
-      if (await ui.modal({ title: 'Hapus percakapan?', message: 'Riwayat percakapan ini akan hilang.', confirmText: 'Hapus', variant: 'danger' })) db.remove('chatHistory', d.drop);
+      if (await ui.modal({ title: 'Hapus percakapan?', message: 'Riwayat percakapan ini akan hilang.', confirmText: 'Hapus', variant: 'danger' })) {
+        try { await db.deleteChat(d.drop); if (activeId === d.drop) activeId = null; render(true); }
+        catch (error) { ui.toast(error.message, 'error'); }
+      }
     }
     else if (d.ask) ask(d.ask);
     else if ('attach' in d) fileInput.click();
@@ -215,11 +218,11 @@ NADI.ready.then(() => {
     else if ('review' in d) {
       const chat = active();
       const reply = lastReply(chat);
-      const approval = approvalFor(reply) || submit(chat.messages.indexOf(reply));
+      const approval = approvalFor(reply) || await submit(chat.messages.indexOf(reply));
       if (approval) location.href = `approval-detail.html?id=${approval.id}`;
     }
   });
-  document.addEventListener('nadi:change', () => render());
+  document.addEventListener('nadi:change', () => { if (!running) render(); });
 
   if (activeId) hydrate(active());
   render(true);

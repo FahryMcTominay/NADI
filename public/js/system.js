@@ -49,16 +49,15 @@ NADI.ready.then(() => {
         ${field('phone', 'Telepon', b.phone, 'maxlength="20" inputmode="tel"')}${field('address', 'Alamat', b.address, 'maxlength="120"', 'span-2')}
         <p class="muted span-2">Data ini tampil di kop invoice.</p>${submit}</form></section>`;
       onSubmit({ name: required, owner: required, address: required, phone: (v) => (/^[0-9+\-\s()]{8,20}$/.test(v) ? '' : 'Nomor telepon tidak valid.') },
-        ({ name, owner, phone, address }) => { Object.assign(db.load().business, { name, owner, phone, address }); db.save(); });
+        async ({ name, owner, phone, address }) => { await db.updateProfile({ name, owner, phone, address }); });
     }],
     akun: ['Pengaturan Akun', () => {
-      const u = db.currentUser();
+      const u = NADI.db.currentUser();
       $('#panel').innerHTML = `<section class="card"><h3 class="card__title">Profil Pengguna</h3><form>
         ${field('name', 'Nama', u.name, 'maxlength="60" autocomplete="name"')}${field('email', 'Email', u.email, 'type="email" maxlength="80" autocomplete="email"')}
-        ${field('role', 'Peran', NADI.utils.ROLE_LABEL[u.role], 'disabled', 'span-2')}${submit}</form></section>
-        ${NADI.auth.isOwner() ? '<section class="card setting"><div><strong>Data contoh</strong><small>Kembalikan semua data toko ke kondisi awal.</small></div><button type="button" class="btn btn--danger" data-reset>Reset data</button></section>' : ''}`;
+        ${field('role', 'Peran', NADI.utils.ROLE_LABEL[u.role], 'disabled', 'span-2')}${submit}</form></section>`;
       onSubmit({ name: required, email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Email tidak valid.') },
-        ({ name, email }) => { db.update('users', u.id, { name, email }); });
+        async ({ name, email }) => { await db.updateAccount({ name, email }); });
     }],
     tim: ['Tim', () => {
       const b = db.load().business;
@@ -109,10 +108,9 @@ NADI.ready.then(() => {
         ${toggle('animate', 'Tampilkan proses AI bertahap', 'Matikan agar jawaban muncul langsung.', p.animate)}
         ${toggle('approval', 'Wajib persetujuan sebelum pembelian', 'Selalu aktif dan tidak bisa dimatikan.', true, true)}
         ${submit}</form></section>`;
-      onSubmit({}, (_, form) => {
+      onSubmit({}, async (_, form) => {
         const f = form.elements;
-        db.load().business.ai = { urgentDays: Number(f.urgentDays.value), coverWeeks: Number(f.coverWeeks.value), showInsight: f.showInsight.checked, stockAlerts: f.stockAlerts.checked, animate: f.animate.checked };
-        db.save();
+        await db.updatePreferences({ urgentDays: Number(f.urgentDays.value), coverWeeks: Number(f.coverWeeks.value), showInsight: f.showInsight.checked, stockAlerts: f.stockAlerts.checked, animate: f.animate.checked });
       });
     }],
   };
@@ -127,34 +125,40 @@ NADI.ready.then(() => {
     if (tab === 'tim') {
       $('#panel').addEventListener('click', async (e) => {
         const get = (attr) => e.target.closest(`[${attr}]`)?.getAttribute(attr);
-        const run = (fn, message) => { try { fn(); ui.toast(message); } catch (err) { ui.toast(err.message, 'error'); } };
+        const rerender = () => SECTIONS.tim[1]();
+        /* Semua perubahan tim disimpan di server; setelah berhasil, daftar tim digambar ulang dari snapshot baru. */
+        const run = async (fn, message) => {
+          try { await fn(); rerender(); ui.toast(message); }
+          catch (err) { ui.toast(err.message, 'error'); }
+        };
         if (e.target.closest('[data-copy]')) {
           try { await navigator.clipboard.writeText(db.load().business.code); ui.toast('Kode toko disalin.'); } catch { ui.toast('Salin manual: ' + db.load().business.code); }
         }
         if (e.target.closest('[data-regen]') && await ui.modal({ title: 'Ganti kode toko?', message: 'Kode lama tidak berlaku lagi. Karyawan yang sudah aktif tidak terpengaruh.', confirmText: 'Ganti kode', variant: 'danger' })) {
-          run(() => db.regenerateShopCode(), 'Kode toko diganti.');
+          await run(() => db.regenerateShopCode(), 'Kode toko diganti.');
         }
         const approve = get('data-approve'), reject = get('data-reject'), toggle = get('data-toggle'), pass = get('data-reset-pass');
-        if (approve) run(() => db.decideMember(approve, true), 'Karyawan disetujui.');
-        if (reject && await ui.modal({ title: 'Tolak permintaan?', message: 'Akun pendaftar akan dihapus.', confirmText: 'Tolak', variant: 'danger' })) run(() => db.decideMember(reject, false), 'Permintaan ditolak.');
+        if (approve) await run(() => db.approveMember(approve), 'Karyawan disetujui.');
+        if (reject && await ui.modal({ title: 'Tolak permintaan?', message: 'Akun pendaftar akan dihapus.', confirmText: 'Tolak', variant: 'danger' })) await run(() => db.rejectMember(reject), 'Permintaan ditolak.');
         if (toggle) {
           const u = db.find('users', toggle);
-          if (u.status === 'inactive' || await ui.modal({ title: 'Nonaktifkan akun?', message: `${u.name} tidak bisa masuk sampai diaktifkan lagi.`, confirmText: 'Nonaktifkan', variant: 'danger' })) run(() => db.setMemberActive(toggle, u.status === 'inactive'), 'Status akun diperbarui.');
+          if (u && (u.status === 'inactive' || await ui.modal({ title: 'Nonaktifkan akun?', message: `${u.name} tidak bisa masuk sampai diaktifkan lagi.`, confirmText: 'Nonaktifkan', variant: 'danger' }))) await run(() => db.setMemberActive(toggle, u.status === 'inactive'), 'Status akun diperbarui.');
         }
         if (pass && await ui.modal({ title: 'Reset kata sandi?', message: 'Kata sandi sementara dibuat dan hanya ditampilkan sekali.', confirmText: 'Reset' })) {
-          try { const temp = db.resetMemberPassword(pass); await ui.modal({ title: 'Kata sandi sementara', message: `Berikan ke karyawan: ${temp}`, confirmText: 'Sudah dicatat', hideCancel: true }); } catch (err) { ui.toast(err.message, 'error'); }
+          try {
+            const temp = await db.resetMemberPassword(pass);
+            rerender();
+            await ui.modal({ title: 'Kata sandi sementara', message: `Berikan ke karyawan: ${temp}`, confirmText: 'Sudah dicatat', hideCancel: true });
+          } catch (err) { ui.toast(err.message, 'error'); }
         }
       });
     }
-    /* Form tidak dirender ulang saat mengetik; hanya setelah reset data. */
-    let marker = db.load();
-    document.addEventListener('nadi:change', () => { if (db.load() !== marker) { marker = db.load(); SECTIONS[tab][1](); } });
   }
 
   /* --- Notifikasi --- */
   function notifications() {
     let filter = '';
-    const target = (n) => (n.title.startsWith('Permintaan bergabung') ? 'settings.html?tab=tim' : n.title.startsWith('Rekomendasi') || n.title.startsWith('Produk baru') || n.title.startsWith('Pengajuan') ? 'approvals.html' : n.title.startsWith('Stok habis') ? 'products.html?status=Habis' : n.title.startsWith('Stok') ? 'products.html?status=Menipis' : '');
+    const targetFor = (n) => (n.title.startsWith('Permintaan bergabung') ? 'settings.html?tab=tim' : n.title.startsWith('Rekomendasi') || n.title.startsWith('Produk baru') || n.title.startsWith('Pengajuan') ? 'approvals.html' : n.title.startsWith('Stok habis') ? 'products.html?status=Habis' : n.title.startsWith('Stok') ? 'products.html?status=Menipis' : '');
     function render() {
       const all = [...S.myNotifications()].sort((a, b) => b.date.localeCompare(a.date));
       const unread = all.filter((n) => !n.read).length;
@@ -168,17 +172,26 @@ NADI.ready.then(() => {
         : ui.state('empty', 'Tidak ada notifikasi', 'Pemberitahuan baru akan muncul di sini.');
       paintIcons();
     }
-    $('#read-all').onclick = () => { S.myNotifications().forEach((n) => { n.read = true; }); db.save(); ui.toast('Semua ditandai dibaca.'); };
+    $('#read-all').onclick = async () => {
+      try { await db.markAllNotificationsRead(); ui.toast('Semua ditandai dibaca.'); }
+      catch (err) { ui.toast(err.message, 'error'); }
+    };
     document.addEventListener('click', async (e) => {
       const tab = e.target.closest('[data-filter]');
       if (tab) { filter = tab.dataset.filter; render(); }
       const open = e.target.closest('[data-open]');
       if (open) {
-        const n = db.update('notifications', open.dataset.open, { read: true });
-        if (target(n)) location.href = target(n);
+        try {
+          await db.markNotification(open.dataset.open, true);
+          const n = db.find('notifications', open.dataset.open);
+          const target = n ? targetFor(n) : '';
+          if (target) location.href = target;
+        } catch (err) { ui.toast(err.message, 'error'); }
       }
       const drop = e.target.closest('[data-drop]');
-      if (drop && await ui.modal({ title: 'Hapus notifikasi?', confirmText: 'Hapus', variant: 'danger' })) db.remove('notifications', drop.dataset.drop);
+      if (drop && await ui.modal({ title: 'Hapus notifikasi?', confirmText: 'Hapus', variant: 'danger' })) {
+        try { await db.removeNotification(drop.dataset.drop); } catch (err) { ui.toast(err.message, 'error'); }
+      }
     });
     document.addEventListener('nadi:change', render);
     render();

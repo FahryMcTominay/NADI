@@ -1,7 +1,5 @@
-/* Titik masuk tiap halaman. */
+/* Titik masuk tiap halaman. Data toko sudah dimuat dari server sebelum NADI.ready selesai. */
 NADI.ready.then(() => {
-  NADI.db.load();
   NADI.nav.init();
   NADI.utils.paintIcons();
-  if (!NADI.db.isPersistent()) NADI.ui.toast('Penyimpanan browser tidak tersedia. Perubahan tidak akan tersimpan.', 'warning');
 });

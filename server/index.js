@@ -11,7 +11,8 @@ app.disable('x-powered-by');
 /* Di cPanel, aplikasi berjalan di belakang Passenger (reverse proxy). */
 app.set('trust proxy', 1);
 
-app.use(express.json({ limit: '100kb' }));
+/* Batas 512 kB agar gambar produk (dikompres di browser) ikut muat; endpoint lain tetap memvalidasi panjang isian. */
+app.use(express.json({ limit: '512kb' }));
 app.use(cookieParser());
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -24,7 +25,15 @@ app.use('/api', sameOrigin);
 app.use('/api', attachUser);
 
 app.use('/api/health', require('./routes/health'));
+app.use('/api/public', require('./routes/public'));
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/data', require('./routes/data'));
+app.use('/api/team', require('./routes/team'));
+app.use('/api/invoices', require('./routes/invoices'));
+app.use('/api/approvals', require('./routes/approvals'));
+app.use('/api/notifications', require('./routes/notifications'));
+app.use('/api/chats', require('./routes/chats'));
+app.use('/api', require('./routes/catalog')); /* /api/categories dan /api/products */
 
 /* Endpoint /api yang tidak dikenal tetap menjawab JSON, bukan halaman HTML. */
 app.use('/api', (req, res) => res.status(404).json({ ok: false, error: 'Endpoint tidak ditemukan.' }));

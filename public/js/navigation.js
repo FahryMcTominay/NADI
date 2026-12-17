@@ -70,7 +70,7 @@ NADI.nav = (() => {
 
   function headerHTML() {
     const pending = NADI.stats.pendingApprovals().length;
-        const user = NADI.db.currentUser();
+    const user = NADI.db.currentUser();
     const unreadNtf = NADI.stats.myNotifications().some((n) => !n.read);
     const initials = user.name.split(' ').map((w) => w[0]).slice(0, 2).join('');
     return `
@@ -87,8 +87,7 @@ NADI.nav = (() => {
         <div class="dropdown" hidden>
           <div class="dropdown__head"><strong>${escape(user.name)}</strong><small>${escape(user.email)}</small><span class="role-badge role-badge--${user.role}">${NADI.utils.ROLE_LABEL[user.role]}</span></div>
           <a href="${url('pages/settings.html?tab=akun')}">${icon('user')}Profil</a>
-          ${isOwner() ? `<a href="${url('pages/activity-logs.html')}">${icon('history')}Log Aktivitas</a>
-          <button type="button" data-reset>${icon('rotate-ccw')}Reset data contoh</button>` : ''}
+          ${isOwner() ? `<a href="${url('pages/activity-logs.html')}">${icon('history')}Log Aktivitas</a>` : ''}
           <button type="button" data-logout>${icon('log-out')}Keluar</button>
         </div>
       </div>`;
@@ -124,8 +123,7 @@ NADI.nav = (() => {
       <a href="${url('pages/notifications.html')}">${icon('bell')}Notifikasi</a>
       <a href="${url('pages/settings.html?tab=akun')}">${icon('user')}Profil</a>
       ${isOwner() ? `<a href="${url('pages/settings.html?tab=bisnis')}">${icon('sliders-horizontal')}Pengaturan</a>
-      <a href="${url('pages/activity-logs.html')}">${icon('history')}Log Aktivitas</a>
-      <button type="button" data-reset>${icon('rotate-ccw')}Reset data contoh</button>` : ''}
+      <a href="${url('pages/activity-logs.html')}">${icon('history')}Log Aktivitas</a>` : ''}
       <button type="button" data-logout>${icon('log-out')}Keluar</button>`;
     document.body.append(dlg);
     dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('a,button')) dlg.close(); });
@@ -145,11 +143,6 @@ NADI.nav = (() => {
       || '<p class="dropdown__empty">Tidak ada hasil.</p>';
     box.hidden = false;
     paintIcons();
-  }
-
-  async function resetData() {
-    const ok = await NADI.ui.modal({ title: 'Reset data contoh?', message: 'Data toko akan diganti dengan data awal. Akun tetap disimpan.', confirmText: 'Reset', variant: 'danger' });
-    if (ok) { NADI.db.reset(); NADI.ui.toast('Data contoh dipulihkan.'); }
   }
 
   async function logout() {
@@ -189,7 +182,6 @@ NADI.nav = (() => {
         pref.set('open', $$('.nav-group.is-open').map((g) => g.dataset.group));
       }
       if (t.closest('[data-logout]')) logout();
-      if (t.closest('[data-reset]')) resetData();
       if (t.closest('[data-sheet]')) openSheet();
       const trigger = t.closest('[data-menu]');
       $$('.menu').forEach((m) => {

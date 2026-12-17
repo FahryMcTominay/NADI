@@ -17,8 +17,10 @@ NADI.recommend = (() => {
     const qty = NADI.stats.suggestQty(product);
     const ok = await NADI.ui.modal({ title: 'Buat rekomendasi pembelian?', message: `${product.name}: ${qty} ${product.unit}, ${NADI.auth.isOwner() ? `estimasi ${rupiah(qty * product.buyPrice)}. Rekomendasi menunggu persetujuan Anda` : 'Rekomendasi dikirim ke owner dan menunggu persetujuannya'}, belum ada pembelian ke pemasok.`, confirmText: 'Buat rekomendasi' });
     if (!ok) return;
-    NADI.db.createRecommendation(id);
-    NADI.ui.toast('Rekomendasi dibuat, menunggu persetujuan.');
+    try {
+      await NADI.db.createRecommendation(id);
+      NADI.ui.toast('Rekomendasi dibuat, menunggu persetujuan.');
+    } catch (error) { NADI.ui.toast(error.message, 'error'); }
   }
 
   function showRecommendations() {
