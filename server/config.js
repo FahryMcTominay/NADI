@@ -58,7 +58,7 @@ const agent = {
     globalCallsPerDay: envInt('AGENT_GLOBAL_CALLS_DAILY', 70), /* panggilan LLM semua toko per hari (00.00 UTC = 07.00 WIB) */
     globalTokensPerDay: envInt('AGENT_GLOBAL_TOKENS_DAILY', 150000), /* token LLM semua toko per hari (00.00 UTC) */
     cooldownSeconds: envInt('AGENT_COOLDOWN_SECONDS', 10), /* jeda antar pertanyaan per akun */
-    tpmTokens: envInt('AGENT_TPM_TOKENS', 3000), /* batas token per 60 detik (semua toko) */
+    tpmTokens: envInt('AGENT_TPM_TOKENS', 5000), /* batas token per 60 detik (semua toko) */
     tpmWindowSeconds: 60,
     maxMessageChars: 500,
   },
