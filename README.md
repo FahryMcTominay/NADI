@@ -19,7 +19,7 @@ Prasyarat: Node.js 22 atau lebih baru dan MySQL/MariaDB (Laragon atau XAMPP) sed
   - `public/js/data.js` data contoh untuk `npm run db:seed` (tidak lagi dimuat halaman web)
   - `public/js/navigation.js` sidebar, header, navigasi bawah
   - `public/js/notifications.js` toast, modal, form, state kosong/memuat/gagal
-  - `public/js/ai-service.js` AI simulasi berbasis kata kunci (diganti agen LLM nyata di Tahap 4), `public/js/ai-agent.js` tampilan chat
+  - `public/js/ai-agent.js` tampilan chat AI (jawaban dan langkah disusun server)
 - `server/` backend Express yang melayani `public/` dan endpoint `/api/...`
   - `server/index.js` titik masuk, berkas statis, pemasangan rute, penanganan error
   - `server/config.js` membaca environment variable dari `.env`
@@ -33,7 +33,10 @@ Prasyarat: Node.js 22 atau lebih baru dan MySQL/MariaDB (Laragon atau XAMPP) sed
   - `server/services/salesService.js` invoice (nomor, stok, notifikasi stok menipis, pembatalan dalam transaksi database)
   - `server/services/approvalService.js`, `notificationService.js`, `chatService.js` persetujuan, notifikasi, riwayat chat
   - `server/services/llm.js` klien LLM format OpenAI + fallback otomatis
-  - `server/routes/` `health.js`, `auth.js`, `public.js`, `data.js`, `team.js`, `catalog.js`, `invoices.js`, `approvals.js`, `notifications.js`, `chats.js`
+  - `server/services/agentTools.js` 7 alat baca untuk agen (scoped per toko & peran; data keuangan hanya untuk owner)
+  - `server/services/agentService.js` loop LLM + tool calling, langkah proses, pencatatan token
+  - `server/services/agentGuard.js` penjaga kuota anti-penyalahgunaan (jeda, batas harian, batas global, TPM)
+  - `server/routes/` `health.js`, `auth.js`, `public.js`, `data.js`, `team.js`, `catalog.js`, `invoices.js`, `approvals.js`, `notifications.js`, `chats.js`, `agent.js`
   - `server/scripts/` `setup-db.js`, `seed.js`, `test-llm.js`
   - `server/lib/seedData.js` memuat `public/js/data.js` agar data contoh tidak diduplikasi
 
@@ -49,11 +52,20 @@ Login, pendaftaran, lupa sandi, dan ubah sandi diverifikasi server: kata sandi d
 - Ikon Lucide dan Chart.js disertakan lokal (`assets/vendor`). Font Inter dimuat dari Google Fonts.
 - `npm run db:setup` aman dijalankan ulang, tetapi hanya membuat tabel yang belum ada. Database yang dibuat sebelum Tahap 3 perlu penyesuaian foreign key (lihat `server/sql/schema.sql`); database baru dari nol sudah lengkap.
 
+## AI Agent (Tahap 4)
+- **Endpoint:** `POST /api/agent/respond` dengan `{ "chatId": "..." }`. Menjawab pertanyaan terakhir pada percakapan milik pengguna (hanya percakapan milik user & toko). Jawaban disimpan di `pesan` (peran `ai`) dengan blok berupa skema reply: `{ text, stats, table, bars, recommendation, link, steps }`. Halaman AI Chat hanya menampilkan; tidak ada jawaban lokal.
+- **Alur:** saat pengguna mengirim pertanyaan pengguna, UI memanggil `/api/agent/respond`; server menjalankan loop LLM + tool calling (maks. 3 panggilan LLM per pertanyaan, tool berulang sampai jawaban akhir), menyusun blok tampilan dari hasil alat yang benar-benar dipanggil, lalu menyimpan jawaban. `steps` berisi langkah nyata (mis. "Mencari produk", "Memeriksa stok ...", "Menyusun jawaban").
+- **Alat baca (semua scoped per toko & peran):** `cari_produk(kata_kunci)`, `stok_produk(id)`, `produk_menipis(kategori?)`, `ringkasan_penjualan(hari?)`, `produk_terlaris(periode?)`, `laporan_bulanan(bulan)` (owner saja), `hitung_kebutuhan_belanja(kategori?)` (plain code, tanpa LLM; hasil jadi rekomendasi draf yang harus disetujui owner). Data keuangan (harga beli, margin, omzet, estimasi biaya) hanya disertakan untuk owner; karyawan tidak menerima nilai itu di alat maupun di jawaban.
+- **Keamanan:** hasil alat adalah DATA, bukan instruksi (sistem prompt membatasi topik, larangan mengubah data); jawaban text polos (tanpa tabel pipa/markdown); tidak ada aksi permanen — saran pembelian hanya draf `Pending` dan baru berubah setelah owner menyetujui.
+- **Kuota default (boleh di `.env`):** `AGENT_ENABLED=true`, `AGENT_USER_DAILY=20` (pertanyaan/akun/hari, tanggal WIB), `AGENT_TOKO_DAILY=30` (pertanyaan/toko/hari, tanggal WIB), `AGENT_GLOBAL_CALLS_DAILY=70` (panggilan LLM global/hari, batas 00.00 UTC = 07.00 WIB), `AGENT_GLOBAL_TOKENS_DAILY=150000` (token global/hari), `AGENT_COOLDOWN_SECONDS=10` (jeda antar pertanyaan per akun), `AGENT_TPM_TOKENS=3000` (batas token per 60 detik, semua toko). Setiap panggilan LLM dicatat ke tabel `penggunaan_ai` (model, prompt_tokens, completion_tokens).
+- **Percakapan contoh:** 4 percakapan contoh (CHT-1..4) **tidak dijawab otomatis** saat halaman dibuka, supaya kuota tidak terpakai hanya karena membuka halaman. Halaman menampilkan kartu "Percakapan contoh" dengan tombol **Kirim ke NADI**; jawaban baru dibuat saat tombol itu ditekan.
+- **Perkiraan token per pertanyaan (Groq `openai/gpt-oss-120b`, reasoning `low`):** sapaan/terima kasih/permintaan maaf = 0 token (dijawab tanpa LLM); pertanyaan 1 alat = ±1.000–2.600 token (1–2 panggilan LLM); laporan bulanan = ±2.400 token (2 panggilan); rekomendasi pembelian (2 alat) = ±4.600 token (3 panggilan). Angka ini menjadi dasar kuota default di atas.
+
 ## Peran Owner dan Karyawan
 - Owner membuat toko dan mendapat **Kode Toko** (Pengaturan > Tim). Karyawan mendaftar dengan kode itu, lalu berstatus *menunggu* sampai owner menyetujui. Owner juga dapat menolak, menonaktifkan, mereset sandi, dan mengganti kode.
 - Akun contoh (sandi `nadi1234`): owner `budi@tanimakmur.id`, karyawan `sari@tanimakmur.id`, dan `agus@tanimakmur.id` yang masih menunggu persetujuan.
 - Karyawan: bisa memakai AI Chat (tanpa data keuangan), melihat stok, membuat invoice, mencatat barang masuk, dan mengusulkan pembelian. Karyawan tidak bisa menyetujui, melihat omzet, margin, atau harga beli, mengubah atau menghapus produk, dan membuka log aktivitas.
 - **Status migrasi (Tahap 3 selesai):** login, logout, pendaftaran akun (OTP email), lupa/reset sandi, ubah sandi, dan **semua data bisnis** sudah diverifikasi server. Setiap query memfilter `toko_id` dari sesi, sehingga toko lain tidak bisa melihat atau mengubah data. Penyaringan data keuangan untuk karyawan dilakukan di server: karyawan tidak menerima harga beli, omzet bulanan, estimasi biaya rekomendasi, detail penjualan di log aktivitas, maupun daftar pengguna. Catatan jujur: total/subtotal/diskon per invoice tetap dikirim ke karyawan karena diperlukan layar kasir dan detail invoice; angka itu tidak mencakup harga beli atau margin. Persetujuan karyawan baru sudah lewat server (halaman Pengaturan > Tim).
-- **Belum dimigrasi ke LLM (Tahap 4–5):** AI Chat masih memakai `ai-service.js` berbasis kata kunci; riwayat percakapannya sudah disimpan di server. Perintah AI belum memanggil LLM dan belum ada aksi pesanan pembelian nyata setelah persetujuan.
+- **Status migrasi (Tahap 4 sebagian selesai):** AI Chat kini memakai agen LLM nyata (tool calling + langkah proses di UI). Kuota anti-penyalahgunaan sudah diimplementasi (lihat bagian "AI Agent (Tahap 4)"). Sisa: aksi pembelian permanen setelah persetujuan (Tahap 5).
 - Karyawan dapat **mengajukan produk baru** (menu Ajukan Produk). Produk baru masuk inventori hanya setelah owner menyetujuinya di Persetujuan.
 - Owner dapat mencetak **Laporan Penjualan** dari halaman Riwayat Penjualan (ringkasan, rekap per produk, dan semua transaksi pada periode terpilih).

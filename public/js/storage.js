@@ -102,6 +102,8 @@ NADI.db = (() => {
   /* --- Riwayat percakapan AI milik pengguna yang sedang masuk --- */
   const createChat = async (payload) => (await send('post', '/api/chats', payload)).id;
   const addChatMessage = async (chatId, message) => (await send('post', `/api/chats/${enc(chatId)}/messages`, message)).urutan;
+  /* Minta agen AI (server) menjawab pertanyaan terakhir di percakapan; balasan disimpan server. */
+  const respondChat = (chatId) => send('post', '/api/agent/respond', { chatId });
   const setChatApproval = (chatId, urutan, approvalId) => send('patch', `/api/chats/${enc(chatId)}/messages/${enc(urutan)}`, { approvalId });
   const deleteChat = (chatId) => send('del', `/api/chats/${enc(chatId)}`);
 
@@ -115,7 +117,7 @@ NADI.db = (() => {
     createInvoice, setInvoiceStatus, cancelInvoice,
     createRecommendation, submitRecommendation, decideApproval,
     markNotification, markAllNotificationsRead, removeNotification,
-    createChat, addChatMessage, setChatApproval, deleteChat,
+    createChat, addChatMessage, respondChat, setChatApproval, deleteChat,
   };
 })();
 

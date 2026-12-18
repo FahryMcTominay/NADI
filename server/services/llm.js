@@ -13,13 +13,17 @@ async function callProvider(provider, body, timeoutMs) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const startedAt = Date.now();
   try {
+    const payload = { ...body, model: provider.model };
+    /* reasoning_effort hanya untuk penyedia yang mengisinya di .env (mis. gpt-oss di Groq). */
+    if (provider.reasoningEffort && payload.reasoning_effort === undefined) payload.reasoning_effort = provider.reasoningEffort;
+
     const response = await fetch(`${provider.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${provider.apiKey}`,
       },
-      body: JSON.stringify({ ...body, model: provider.model }),
+      body: JSON.stringify(payload),
       signal: controller.signal,
     });
     const raw = await response.text();
@@ -39,7 +43,8 @@ async function callProvider(provider, body, timeoutMs) {
       return { ok: false, status: response.status, retryable: true, ms: Date.now() - startedAt, error: 'Respons bukan JSON.' };
     }
 
-    const message = data.choices?.[0]?.message || {};
+    const choice = data.choices?.[0] || {};
+    const message = choice.message || {};
     return {
       ok: true,
       status: response.status,
@@ -47,6 +52,8 @@ async function callProvider(provider, body, timeoutMs) {
       model: data.model || provider.model,
       text: message.content || '',
       toolCalls: message.tool_calls || null,
+      rawMessage: message,
+      finishReason: choice.finish_reason || null,
       usage: data.usage || null,
     };
   } catch (error) {
@@ -65,14 +72,21 @@ async function callProvider(provider, body, timeoutMs) {
 
 /**
  * Kirim percakapan ke LLM dengan fallback otomatis.
- * @param {{messages: Array<object>, maxTokens?: number, temperature?: number, timeoutMs?: number}} options
+ * @param {{messages: Array<object>, maxTokens?: number, temperature?: number, timeoutMs?: number,
+ *          tools?: Array<object>, toolChoice?: string|object}} options
  */
-async function chat({ messages, maxTokens = 300, temperature = 0.2, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+async function chat({ messages, maxTokens = 300, temperature = 0.2, timeoutMs = DEFAULT_TIMEOUT_MS, tools, toolChoice }) {
   if (!config.llmProviders.length) return { ok: false, configured: false, attempts: [] };
+
+  const body = { messages, max_tokens: maxTokens, temperature };
+  if (Array.isArray(tools) && tools.length) {
+    body.tools = tools;
+    if (toolChoice) body.tool_choice = toolChoice;
+  }
 
   const attempts = [];
   for (const provider of config.llmProviders) {
-    const result = await callProvider(provider, { messages, max_tokens: maxTokens, temperature }, timeoutMs);
+    const result = await callProvider(provider, body, timeoutMs);
     attempts.push({ provider: provider.label, model: provider.model, ...result });
     if (result.ok) {
       console.log(`NADI LLM: ${provider.label} (${result.model}) menjawab dalam ${result.ms} ms.`);
@@ -82,6 +96,8 @@ async function chat({ messages, maxTokens = 300, temperature = 0.2, timeoutMs = 
         model: result.model,
         text: result.text,
         toolCalls: result.toolCalls,
+        rawMessage: result.rawMessage,
+        finishReason: result.finishReason,
         usage: result.usage,
         ms: result.ms,
         attempts,

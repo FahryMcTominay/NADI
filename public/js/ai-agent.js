@@ -1,26 +1,32 @@
-/* Antarmuka AI Agent Chat. Kecerdasannya ada di ai-service.js. */
+/* Antarmuka AI Agent Chat. Jawaban disusun server (LLM + alat baca); halaman ini hanya menampilkan. */
 NADI.ready.then(() => {
   const { $, escape, icon, paintIcons, toISO, now, dayKey, dateShort, number } = NADI.utils;
-  const db = NADI.db, ui = NADI.ui, ai = NADI.ai, S = NADI.stats;
-  const log = $('#log'), input = $('#message'), fileInput = $('#file');
+  const db = NADI.db, ui = NADI.ui, S = NADI.stats;
+  const log = $('#log'), input = $('#message');
   const me = NADI.auth.user();
   const mine = () => db.all('chatHistory').filter((c) => (c.userId || 'USR-1') === me.id);
   let activeId = [...mine()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.id || null;
-  let running = null; /* { id, steps, index } selama simulasi berjalan */
-  let attachment = '';
+  let running = null; /* { id } selama server memproses jawaban */
+  let lastError = null; /* pesan error jawaban AI (mis. kuota tercapai) */
+
+  const SUGGESTIONS_OWNER = [
+    'Analisis kondisi bisnis saya hari ini.',
+    'Periksa produk dengan stok rendah.',
+    'Apa produk terlaris minggu ini?',
+    'Buat rekomendasi pembelian.',
+    'Buat laporan penjualan bulanan.',
+  ];
+  const SUGGESTIONS_STAFF = [
+    'Periksa produk dengan stok rendah.',
+    'Apa produk terlaris minggu ini?',
+    'Buat rekomendasi pembelian.',
+    'Berapa stok beras sekarang?',
+  ];
+  const suggestions = () => (NADI.auth.isOwner() ? SUGGESTIONS_OWNER : SUGGESTIONS_STAFF);
 
   const active = () => (activeId ? db.find('chatHistory', activeId) : null);
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const time = (iso) => `${dayKey(iso) === dayKey(toISO(now())) ? '' : `${dateShort(iso)}, `}${iso.slice(11, 16).replace(':', '.')}`;
   const lastReply = (chat) => [...(chat?.messages || [])].reverse().find((m) => m.role === 'ai');
-
-  /* Percakapan contoh dibalas saat pertama dibuka; balasannya disimpan ke server. */
-  async function hydrate(chat) {
-    if (!chat?.seeded) return;
-    const reply = ai.analyze(chat.messages[0].text);
-    try { await db.addChatMessage(chat.id, { role: 'ai', text: reply.text, block: reply }); }
-    catch (error) { console.warn('NADI AI:', error); }
-  }
 
   /* Status persetujuan untuk sebuah balasan berisi rekomendasi. */
   function approvalFor(message) {
@@ -32,7 +38,8 @@ NADI.ready.then(() => {
 
   function replyHTML(m, index) {
     const approval = m.recommendation && approvalFor(m);
-    const max = Math.max(1, ...(m.bars?.items.map((b) => b[1]) || []));
+    const bars = m.bars?.items || [];
+    const max = Math.max(1, ...bars.map((b) => b[1]));
     let actions = '';
     if (m.recommendation) {
       actions = `<div class="row">
@@ -46,23 +53,23 @@ NADI.ready.then(() => {
       <div class="bubble bubble--ai">${escape(m.text)}</div>
       ${m.stats ? `<div class="ai-stats">${m.stats.map(([l, v]) => `<div class="card"><small>${escape(l)}</small><strong>${escape(v)}</strong></div>`).join('')}</div>` : ''}
       ${m.table ? `<div class="card ai-block"><h4>${escape(m.table.title)}</h4><div class="table-wrap"><table class="table"><thead><tr>${m.table.head.map((h) => `<th>${escape(h)}</th>`).join('')}</tr></thead><tbody>${m.table.rows.map((r) => `<tr>${r.map((c) => `<td>${escape(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : ''}
-      ${m.bars ? `<div class="card ai-block"><h4>${escape(m.bars.title)}</h4>${m.bars.items.map(([l, v]) => `<div class="hbar"><span>${escape(l)}</span><i style="--w:${v / max}"></i><b>${number(v)}</b></div>`).join('')}</div>` : ''}
+      ${m.bars && bars.length ? `<div class="card ai-block"><h4>${escape(m.bars.title)}</h4>${bars.map(([l, v]) => `<div class="hbar"><span>${escape(l)}</span><i style="--w:${v / max}"></i><b>${number(v)}</b></div>`).join('')}</div>` : ''}
       ${actions}<time class="msg-time">${time(m.date)}</time></div></div>`;
   }
 
-  /* Daftar langkah untuk percakapan aktif. */
+  /* Daftar langkah untuk percakapan aktif (langkah nyata dari server setelah jawaban selesai). */
   function taskHTML() {
     const chat = active();
     let steps;
     if (running && running.id === activeId) {
-      steps = running.steps.map((label, i) => [label, i < running.index ? 'done' : i === running.index ? 'processing' : 'waiting']);
+      steps = [['Memproses pertanyaan', 'processing']];
     } else {
       const reply = lastReply(chat);
       const last = chat?.messages.at(-1);
-      if (last?.role === 'user') steps = [['Memahami instruksi', 'failed']];
+      if (last?.role === 'user' && !chat?.seeded) steps = [['Memahami instruksi', 'failed']];
       else if (!reply) return '<p class="muted task-empty">Belum ada tugas berjalan.</p>';
-      else steps = reply.steps.map((label) => [label, 'done']);
-      if (reply?.recommendation && last.role === 'ai') {
+      else steps = (reply.steps?.length ? reply.steps : ['Menyusun jawaban']).map((label) => [label, 'done']);
+      if (reply?.recommendation && last?.role === 'ai') {
         const status = approvalFor(reply)?.status;
         steps[steps.length - 1] = status === 'Approved' ? ['Disetujui', 'done'] : status === 'Rejected' ? ['Ditolak', 'failed'] : [NADI.auth.isOwner() ? 'Menunggu persetujuan Anda' : 'Menunggu persetujuan owner', 'approval'];
       }
@@ -74,7 +81,7 @@ NADI.ready.then(() => {
       ${needsApproval ? '<button type="button" class="btn btn--primary btn--block" data-review>Tinjau &amp; Setujui</button>' : ''}`;
   }
 
-  const chips = () => `<div class="suggestions">${ai.SUGGESTIONS.map((s) => `<button type="button" class="suggestion" data-ask="${escape(s)}" ${running ? 'disabled' : ''}>${escape(s)}</button>`).join('')}</div>`;
+  const chips = () => `<div class="suggestions">${suggestions().map((s) => `<button type="button" class="suggestion" data-ask="${escape(s)}" ${running ? 'disabled' : ''}>${escape(s)}</button>`).join('')}</div>`;
 
   function renderHistory(target) {
     const list = [...mine()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -95,11 +102,19 @@ NADI.ready.then(() => {
       log.innerHTML = `<div class="card chat-welcome"><span class="ai-avatar">N</span><h3>Apa yang bisa NADI bantu hari ini?</h3>${chips()}</div>`;
     } else {
       const busy = running && running.id === chat.id;
-      const unanswered = !busy && chat.messages.at(-1).role === 'user';
+      const last = chat.messages.at(-1);
+      const seededPending = !busy && !!chat.seeded && last?.role === 'user';
+      const unanswered = !busy && last?.role === 'user' && !seededPending;
       log.innerHTML = chat.messages.map((m, i) => (m.role === 'ai' ? replyHTML(m, i)
-        : `<div class="msg-user"><div class="bubble bubble--user">${escape(m.text)}${m.attachment ? `<small>${icon('paperclip')}${escape(m.attachment)}</small>` : ''}</div></div>`)).join('')
+        : `<div class="msg-user"><div class="bubble bubble--user">${escape(m.text)}</div></div>`)).join('')
         + (busy ? '<div class="msg-ai"><span class="ai-avatar">N</span><div class="bubble typing" aria-label="NADI sedang memproses"><i></i><i></i><i></i></div></div>' : '')
+        + (seededPending ? `<div class="card ai-block seeded-card">
+          <h4>Percakapan contoh</h4>
+          <p class="muted">Pertanyaan contoh ini belum dijawab. Minta NADI menjawabnya dengan data toko Anda saat ini.</p>
+          <button type="button" class="btn btn--primary" data-ask-seeded>Kirim ke NADI</button>
+        </div>` : '')
         + (unanswered ? '<div class="form-error">Jawaban belum selesai. <button type="button" class="link" data-retry>Coba lagi</button></div>' : '')
+        + (lastError ? `<div class="form-error">${escape(lastError)} <button type="button" class="link" data-retry>Coba lagi</button></div>` : '')
         + `<details class="card task-inline" ${busy ? 'open' : ''}><summary>Proses AI Agent</summary>${taskHTML()}</details>`
         + (busy ? '' : chips());
     }
@@ -112,26 +127,22 @@ NADI.ready.then(() => {
     log.scrollTop = scroll ? (running ? log.scrollHeight : top) : keep;
   }
 
+  /* Minta server menjalankan agen (LLM + alat baca) untuk pertanyaan terakhir. */
   async function answer(chatId) {
+    if (running) return;
     const chat = db.find('chatHistory', chatId);
-    const question = chat.messages.at(-1);
-    running = { id: chatId, steps: ai.stepsFor(question.text), index: 0 };
+    if (!chat || chat.messages.at(-1)?.role !== 'user') { render(true); return; }
+    lastError = null;
+    running = { id: chatId };
     render(true);
     try {
-      const count = running.steps.length;
-      /* Langkah terakhir rekomendasi (persetujuan) tidak pernah diselesaikan otomatis. */
-      for (let i = 0; i < count - 1; i++) { await wait(S.prefs().animate ? 400 : 0); running.index = i + 1; render(true); }
-      const reply = await ai.respond(question.text);
-      await wait(S.prefs().animate ? 350 : 0);
-      if (question.attachment) reply.text = `Lampiran "${question.attachment}" diterima, tetapi simulasi ini belum membaca isi file. ${reply.text}`;
-      /* Balasan disimpan ke server (tabel pesan); cache & tampilan ikut diperbarui dari respons. */
-      await db.addChatMessage(chatId, { role: 'ai', text: reply.text, block: reply });
-      running = null;
+      await db.respondChat(chatId);
     } catch (error) {
       console.warn('NADI AI:', error);
-      running = null;
-      ui.toast('NADI gagal memproses permintaan.', 'error');
+      lastError = error.message || 'NADI gagal memproses permintaan.';
+      ui.toast(lastError, 'error');
     }
+    running = null;
     render(true);
   }
 
@@ -141,20 +152,15 @@ NADI.ready.then(() => {
     const title = clean.length > 34 ? `${clean.slice(0, 33)}…` : clean;
     try {
       const chat = active();
-      if (chat) await db.addChatMessage(chat.id, { role: 'user', text: clean, attachment: attachment || undefined });
-      else activeId = await db.createChat({ title, text: clean, attachment: attachment || undefined });
+      const last = chat?.messages.at(-1);
+      /* Jika percakapan sudah punya pesan AI terakhir, kirim pertanyaan baru ke chat itu;
+         jika ada pesan pengguna yang belum dijawab, buat percakapan baru. */
+      if (!chat || last?.role === 'user') activeId = await db.createChat({ title, text: clean });
+      else await db.addChatMessage(chat.id, { role: 'user', text: clean });
       input.value = '';
-      setAttachment('');
+      lastError = null;
       answer(activeId);
     } catch (error) { ui.toast(error.message, 'error'); }
-  }
-
-  function setAttachment(name) {
-    attachment = name;
-    fileInput.value = '';
-    $('#chip').hidden = !name;
-    $('#chip').innerHTML = name ? `${icon('paperclip')}<span>${escape(name)}</span><button type="button" data-unattach aria-label="Hapus lampiran">${icon('x')}</button>` : '';
-    paintIcons();
   }
 
   async function submit(index) {
@@ -172,7 +178,7 @@ NADI.ready.then(() => {
 
   function open(id) {
     activeId = id;
-    hydrate(active());
+    lastError = null;
     render(true);
   }
 
@@ -189,32 +195,25 @@ NADI.ready.then(() => {
   }
 
   $('#composer').addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
-  fileInput.addEventListener('change', () => {
-    const file = fileInput.files[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { ui.toast('Ukuran file maksimal 5 MB.', 'error'); fileInput.value = ''; return; }
-    setAttachment(file.name);
-  });
 
   document.addEventListener('click', async (e) => {
-    const t = e.target.closest('[data-new],[data-history],[data-open],[data-drop],[data-ask],[data-attach],[data-unattach],[data-submit],[data-review],[data-retry]');
+    const t = e.target.closest('[data-new],[data-history],[data-open],[data-drop],[data-ask],[data-submit],[data-review],[data-retry],[data-ask-seeded]');
     if (!t) return;
     const d = t.dataset;
-    if ('new' in d) { activeId = null; render(); input.focus(); }
+    if ('new' in d) { activeId = null; lastError = null; render(); input.focus(); }
     else if ('history' in d) openHistory();
     else if (d.open) open(d.open);
     else if (d.drop) {
       if (running?.id === d.drop) { ui.toast('Tunggu sampai jawaban selesai.', 'warning'); return; }
       if (await ui.modal({ title: 'Hapus percakapan?', message: 'Riwayat percakapan ini akan hilang.', confirmText: 'Hapus', variant: 'danger' })) {
-        try { await db.deleteChat(d.drop); if (activeId === d.drop) activeId = null; render(true); }
+        try { await db.deleteChat(d.drop); if (activeId === d.drop) { activeId = null; lastError = null; } render(true); }
         catch (error) { ui.toast(error.message, 'error'); }
       }
     }
     else if (d.ask) ask(d.ask);
-    else if ('attach' in d) fileInput.click();
-    else if ('unattach' in d) setAttachment('');
     else if (d.submit) submit(Number(d.submit));
     else if ('retry' in d) { if (!running) answer(activeId); }
+    else if ('ask-seeded' in d) { if (!running) answer(activeId); }
     else if ('review' in d) {
       const chat = active();
       const reply = lastReply(chat);
@@ -224,6 +223,5 @@ NADI.ready.then(() => {
   });
   document.addEventListener('nadi:change', () => { if (!running) render(); });
 
-  if (activeId) hydrate(active());
   render(true);
 });
