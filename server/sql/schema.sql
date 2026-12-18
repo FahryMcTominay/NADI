@@ -150,6 +150,57 @@ CREATE TABLE IF NOT EXISTS approval_item (
   CONSTRAINT fk_approval_item FOREIGN KEY (approval_id) REFERENCES approval (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Kontak pemasok per toko. Dibuat otomatis saat Purchase Order pertama untuk pemasok itu.
+-- Kontak sengaja kosong pada data contoh: owner mengisinya sendiri sebelum mengirim PO.
+CREATE TABLE IF NOT EXISTS pemasok (
+  id VARCHAR(40) NOT NULL,
+  toko_id INT UNSIGNED NOT NULL,
+  nama VARCHAR(120) NOT NULL,
+  telepon VARCHAR(40) NULL,
+  email VARCHAR(160) NULL,
+  dibuat_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_pemasok_nama (toko_id, nama),
+  CONSTRAINT fk_pemasok_toko FOREIGN KEY (toko_id) REFERENCES toko (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Purchase Order dibuat HANYA setelah owner menyetujui rekomendasi pembelian.
+-- Satu approval bisa menjadi beberapa PO (dikelompokkan per pemasok).
+CREATE TABLE IF NOT EXISTS purchase_order (
+  id VARCHAR(40) NOT NULL,
+  toko_id INT UNSIGNED NOT NULL,
+  approval_id VARCHAR(40) NOT NULL,
+  pemasok_id VARCHAR(40) NULL,
+  nomor VARCHAR(40) NOT NULL,
+  status ENUM('Draft','Dibuka','Terkirim') NOT NULL DEFAULT 'Draft',
+  metode ENUM('whatsapp','email') NULL,
+  tujuan VARCHAR(160) NULL,
+  dikirim_pada DATETIME NULL,
+  dibuat_pada DATETIME NOT NULL,
+  dibuat_oleh VARCHAR(120) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_po_nomor (toko_id, nomor),
+  KEY idx_po_approval (approval_id),
+  CONSTRAINT fk_po_toko FOREIGN KEY (toko_id) REFERENCES toko (id) ON DELETE CASCADE,
+  CONSTRAINT fk_po_approval FOREIGN KEY (approval_id) REFERENCES approval (id) ON DELETE CASCADE,
+  CONSTRAINT fk_po_pemasok FOREIGN KEY (pemasok_id) REFERENCES pemasok (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS purchase_order_item (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  toko_id INT UNSIGNED NOT NULL,
+  purchase_order_id VARCHAR(40) NOT NULL,
+  produk_id VARCHAR(40) NULL,
+  nama VARCHAR(160) NOT NULL,
+  satuan VARCHAR(20) NOT NULL,
+  qty INT NOT NULL,
+  harga_beli INT UNSIGNED NULL,
+  PRIMARY KEY (id),
+  KEY idx_po_item (purchase_order_id),
+  CONSTRAINT fk_po_item_toko FOREIGN KEY (toko_id) REFERENCES toko (id) ON DELETE CASCADE,
+  CONSTRAINT fk_po_item_po FOREIGN KEY (purchase_order_id) REFERENCES purchase_order (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS notifikasi (
   id VARCHAR(40) NOT NULL,
   toko_id INT UNSIGNED NOT NULL,

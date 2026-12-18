@@ -3,7 +3,7 @@
 ## Menjalankan
 Prasyarat: Node.js 22 atau lebih baru dan MySQL/MariaDB (Laragon atau XAMPP) sedang berjalan.
 
-1. Salin `.env.example` menjadi `.env`, lalu isi API key LLM, kredensial database, dan SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`) untuk email OTP pendaftaran/lupa sandi.
+1. Salin `.env.example` menjadi `.env`, lalu isi API key LLM, kredensial database, dan SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`) untuk email OTP pendaftaran/lupa sandi dan pengiriman Purchase Order lewat email.
 2. `npm install`
 3. `npm run db:setup` lalu `npm run db:seed` (membuat database `nadi`, tabel, dan data contoh).
 4. `npm start`, lalu buka http://localhost:3000
@@ -31,12 +31,13 @@ Prasyarat: Node.js 22 atau lebih baru dan MySQL/MariaDB (Laragon atau XAMPP) sed
   - `server/services/tokoService.js` profil bisnis, preferensi AI, kode toko, kelola tim
   - `server/services/productService.js` kategori, produk, penyesuaian stok, pengajuan produk karyawan
   - `server/services/salesService.js` invoice (nomor, stok, notifikasi stok menipis, pembatalan dalam transaksi database)
-  - `server/services/approvalService.js`, `notificationService.js`, `chatService.js` persetujuan, notifikasi, riwayat chat
+  - `server/services/approvalService.js`, `purchaseOrderService.js`, `notificationService.js`, `chatService.js` persetujuan, Purchase Order (PO per pemasok, kontak pemasok, kirim WhatsApp/email), notifikasi, riwayat chat
   - `server/services/llm.js` klien LLM format OpenAI + fallback otomatis
   - `server/services/agentTools.js` 7 alat baca untuk agen (scoped per toko & peran; data keuangan hanya untuk owner)
   - `server/services/agentService.js` loop LLM + tool calling, langkah proses, pencatatan token
   - `server/services/agentGuard.js` penjaga kuota anti-penyalahgunaan (jeda, batas harian, batas global, TPM)
-  - `server/routes/` `health.js`, `auth.js`, `public.js`, `data.js`, `team.js`, `catalog.js`, `invoices.js`, `approvals.js`, `notifications.js`, `chats.js`, `agent.js`
+  - `server/routes/` `health.js`, `auth.js`, `public.js`, `data.js`, `team.js`, `catalog.js`, `invoices.js`, `approvals.js`, `purchaseOrders.js`, `notifications.js`, `chats.js`, `agent.js`
+  - `public/pages/purchase-order.html` + `public/js/purchase-order.js` + `public/css/pages/purchase-order.css` dokumen PO siap cetak, kontak pemasok, tombol kirim
   - `server/scripts/` `setup-db.js`, `seed.js`, `test-llm.js`
   - `server/lib/seedData.js` memuat `public/js/data.js` agar data contoh tidak diduplikasi
 
@@ -67,11 +68,23 @@ Login, pendaftaran, lupa sandi, dan ubah sandi diverifikasi server: kata sandi d
 - **Perkiraan token per pertanyaan (Groq `openai/gpt-oss-120b`, reasoning `low`):** sapaan/terima kasih/permintaan maaf = 0 token (dijawab tanpa LLM); pertanyaan 1 alat = ±1.000–2.600 token (1–2 panggilan LLM); laporan bulanan = ±2.400 token (2 panggilan); rekomendasi pembelian (2 alat) = ±4.600 token (3 panggilan).
 - **Hasil ukur cadangan (18 Des 2026):** OpenRouter `openrouter/free` + `reasoning_effort=low`: tiap panggilan ±1.600–1.900 token (prompt lebih panjang di tokenizer model gratis), pertanyaan 1–2 alat ±3.500–5.200 token; karena model dipilih acak, kadang satu panggilan melambat/timeout (25 dtk) lalu otomatis lanjut ke Gemini. Gemini `gemini-3.5-flash-lite`: rekomendasi pembelian selesai 2 panggilan LLM, 2.910 token, ±5 dtk. Karena batas 3.000 token/60 dtk ternyata memblokir panggilan jawaban akhir pada pertanyaan 3 panggilan (2 panggilan pertama saja sudah 3.469–3.592 token di OpenRouter), `AGENT_TPM_TOKENS` dinaikkan ke **5.000** — masih di bawah TPM Groq 8.000. Angka ini menjadi dasar kuota default di atas.
 
+## Purchase Order (Tahap 5)
+- **Alur:** rekomendasi pembelian (dari AI Chat, tombol "Pesan Ulang", atau usulan karyawan) berstatus `Pending`. Saat owner menekan **Approve**, server dalam transaksi yang sama membuat **Purchase Order** per pemasok dari item rekomendasi (produk tanpa pemasok masuk grup "Tanpa pemasok"). **Stok tidak berubah**; stok baru bertambah saat barang datang dicatat lewat "Barang Masuk".
+- **Nomor PO:** `PO-YYYYMMDD-001`, berurutan per toko per hari.
+- **Halaman:** Persetujuan → detail rekomendasi yang disetujui menampilkan kartu PO per pemasok → **Lihat & Kirim PO** membuka `pages/purchase-order.html?id=...`: dokumen siap **Cetak PO** (ada CSS cetak), formulir kontak pemasok, tombol **Kirim via WhatsApp** dan **Kirim via Email**. Rekomendasi lama yang sudah `Approved` tetapi belum punya PO bisa dibuatkan lewat tombol **Buat Purchase Order**.
+- **Kontak pemasok:** disimpan di tabel `pemasok` per toko dan sengaja **kosong pada data contoh** (nomor/email asli tidak disertakan). Owner mengisi nomor WhatsApp dan/atau email di halaman PO lalu **Simpan Kontak**. Tanpa kontak, server menolak pengiriman dengan pesan yang jelas.
+- **WhatsApp:** `POST /api/purchase-orders/:id/send` dengan `{ "method": "whatsapp" }` → server mengembalikan tautan `https://wa.me/628...?text=...` berisi ringkasan PO (nomor, item, jumlah, total estimasi); browser membukanya di tab baru dan Anda masih menekan kirim di WhatsApp. Status PO menjadi `Dibuka`.
+- **Email:** `{ "method": "email" }` → server mengirim email PO (HTML + teks) lewat SMTP dari `.env` (variabel yang sama dengan OTP). Bila SMTP belum diisi, server menjawab `503` dengan jujur. Status PO menjadi `Terkirim` setelah server SMTP menerima email.
+- **Status PO:** `Draft` → `Dibuka` (WhatsApp) / `Terkirim` (email). Setiap pembuatan dan pengiriman dicatat di `aktivitas`; owner juga mendapat notifikasi "Purchase Order siap dikirim".
+- **Keamanan:** semua endpoint PO hanya untuk owner (`requireOwner`); karyawan tidak menerima `purchaseOrders`, kontak pemasok, maupun harga beli di snapshot. Semua kueri memfilter `toko_id` sesi, dan header CSRF `X-Requested-With: nadi` tetap wajib.
+- **Endpoint:** `POST /api/approvals/:id/purchase-orders` (buat PO untuk rekomendasi yang sudah Approved), `PUT /api/purchase-orders/:id/supplier` (simpan kontak pemasok PO tersebut), `POST /api/purchase-orders/:id/send` (kirim via WhatsApp/email).
+- **Tabel baru:** `pemasok`, `purchase_order`, `purchase_order_item`. Untuk database yang sudah ada, jalankan `npm run db:setup` (aman; hanya membuat tabel yang belum ada, tidak menghapus data).
+
 ## Peran Owner dan Karyawan
 - Owner membuat toko dan mendapat **Kode Toko** (Pengaturan > Tim). Karyawan mendaftar dengan kode itu, lalu berstatus *menunggu* sampai owner menyetujui. Owner juga dapat menolak, menonaktifkan, mereset sandi, dan mengganti kode.
 - Akun contoh (sandi `nadi1234`): owner `budi@tanimakmur.id`, karyawan `sari@tanimakmur.id`, dan `agus@tanimakmur.id` yang masih menunggu persetujuan.
 - Karyawan: bisa memakai AI Chat (tanpa data keuangan), melihat stok, membuat invoice, mencatat barang masuk, dan mengusulkan pembelian. Karyawan tidak bisa menyetujui, melihat omzet, margin, atau harga beli, mengubah atau menghapus produk, dan membuka log aktivitas.
 - **Status migrasi (Tahap 3 selesai):** login, logout, pendaftaran akun (OTP email), lupa/reset sandi, ubah sandi, dan **semua data bisnis** sudah diverifikasi server. Setiap query memfilter `toko_id` dari sesi, sehingga toko lain tidak bisa melihat atau mengubah data. Penyaringan data keuangan untuk karyawan dilakukan di server: karyawan tidak menerima harga beli, omzet bulanan, estimasi biaya rekomendasi, detail penjualan di log aktivitas, maupun daftar pengguna. Catatan jujur: total/subtotal/diskon per invoice tetap dikirim ke karyawan karena diperlukan layar kasir dan detail invoice; angka itu tidak mencakup harga beli atau margin. Persetujuan karyawan baru sudah lewat server (halaman Pengaturan > Tim).
-- **Status migrasi (Tahap 4 sebagian selesai):** AI Chat kini memakai agen LLM nyata (tool calling + langkah proses di UI). Kuota anti-penyalahgunaan sudah diimplementasi (lihat bagian "AI Agent (Tahap 4)"). Sisa: aksi pembelian permanen setelah persetujuan (Tahap 5).
+- **Status migrasi (Tahap 5 selesai):** Tahap 4 sudah memakai agen LLM nyata (tool calling + langkah proses di UI) dengan kuota anti-penyalahgunaan. Tahap 5 menambahkan aksi permanen setelah persetujuan: Purchase Order per pemasok, dokumen siap cetak, kontak pemasok, serta pengiriman via WhatsApp (`wa.me`) atau email (SMTP). Stok tetap tidak berubah oleh PO. Karyawan tidak dapat membuat/melihat/mengirim PO.
 - Karyawan dapat **mengajukan produk baru** (menu Ajukan Produk). Produk baru masuk inventori hanya setelah owner menyetujuinya di Persetujuan.
 - Owner dapat mencetak **Laporan Penjualan** dari halaman Riwayat Penjualan (ringkasan, rekap per produk, dan semua transaksi pada periode terpilih).

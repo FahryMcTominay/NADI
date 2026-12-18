@@ -42,7 +42,7 @@ NADI.nav = (() => {
       const tab = new URLSearchParams(location.search).get('tab');
       return isOwner() && (!tab || ['bisnis', 'tim', 'ai'].includes(tab)) ? 'settings-bisnis' : 'settings-akun';
     }
-    return { 'product-detail': 'products', 'edit-product': 'products', 'invoice-detail': 'invoices', 'approval-detail': 'ai-chat', approvals: 'ai-chat' }[page] || page;
+    return { 'product-detail': 'products', 'edit-product': 'products', 'invoice-detail': 'invoices', 'approval-detail': 'ai-chat', 'purchase-order': 'ai-chat', approvals: 'ai-chat' }[page] || page;
   }
 
   function sidebarHTML() {
@@ -102,7 +102,7 @@ NADI.nav = (() => {
       ['Invoices', 'file-text', 'pages/invoices.html', MENU[3].children.map((c) => c.id)],
     ];
     const page = document.body.dataset.page;
-    const inMenu = ['approvals', 'approval-detail', 'notifications', 'activity-logs', 'settings'].includes(page);
+    const inMenu = ['approvals', 'approval-detail', 'purchase-order', 'notifications', 'activity-logs', 'settings'].includes(page);
     return tabs.map(([label, ic, href, ids]) => `<a href="${url(href)}" class="${!inMenu && ids.includes(a) ? 'is-active' : ''}">${icon(ic)}<span>${label}</span></a>`).join('')
       + `<button type="button" data-sheet class="${inMenu ? 'is-active' : ''}">${icon('menu')}<span>Menu</span></button>`;
   }

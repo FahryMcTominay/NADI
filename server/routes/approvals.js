@@ -3,6 +3,7 @@ const express = require('express');
 const wrap = require('../lib/wrap');
 const { requireAuth, requireOwner } = require('../middleware/auth');
 const approvalService = require('../services/approvalService');
+const purchaseOrderService = require('../services/purchaseOrderService');
 const productService = require('../services/productService');
 const { respondSnapshot } = require('../services/snapshot');
 
@@ -25,6 +26,13 @@ router.post('/product', wrap(async (req, res) => {
 router.post('/', wrap(async (req, res) => {
   const approval = await approvalService.submitRecommendation(req.user, req.body);
   res.json(await respondSnapshot(req.user, { approval }));
+}));
+
+/* Buat Purchase Order untuk rekomendasi yang sudah disetujui (owner). Biasanya PO dibuat
+   otomatis saat keputusan; endpoint ini untuk rekomendasi lama atau bila pembuatan sebelumnya gagal. */
+router.post('/:id/purchase-orders', wrap(async (req, res) => {
+  const result = await purchaseOrderService.createPurchaseOrders(req.user, req.params.id);
+  res.json(await respondSnapshot(req.user, { purchaseOrders: result }));
 }));
 
 /* Keputusan owner; service memeriksa ulang peran di server. */

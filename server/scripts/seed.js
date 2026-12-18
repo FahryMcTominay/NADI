@@ -30,7 +30,7 @@ async function insertMany(connection, table, columns, rows) {
 
   const counts = await db.withTransaction(async (connection) => {
     /* Hapus dari tabel anak ke induk agar foreign key tidak menghalangi. */
-    for (const table of ['pesan', 'percakapan', 'approval_item', 'approval', 'invoice_item', 'invoice', 'pergerakan_stok', 'produk', 'kategori',
+    for (const table of ['pesan', 'percakapan', 'purchase_order_item', 'purchase_order', 'pemasok', 'approval_item', 'approval', 'invoice_item', 'invoice', 'pergerakan_stok', 'produk', 'kategori',
       'notifikasi', 'aktivitas', 'preferensi', 'penjualan_bulanan', 'sesi', 'login_gagal', 'batas_aksi', 'otp', 'penggunaan_ai', 'pengguna', 'toko']) {
       await connection.query(`DELETE FROM ${table}`);
     }

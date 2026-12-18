@@ -68,7 +68,7 @@ async function getSnapshot(user) {
   const tokoId = user.toko.id;
   const isOwner = user.role === 'owner';
 
-  const [tokoRows, prefRows, kategoriRows, produkRows, invoiceRows, itemRows, movRows, approvalRows, approvalItemRows, notifRows, actRows, salesRows, userRows, chatRows, messageRows] = await Promise.all([
+  const [tokoRows, prefRows, kategoriRows, produkRows, invoiceRows, itemRows, movRows, approvalRows, approvalItemRows, notifRows, actRows, salesRows, userRows, chatRows, messageRows, poRows, poItemRows] = await Promise.all([
     db.query('SELECT id, kode_toko, nama, pemilik, telepon, alamat FROM toko WHERE id = ?', [tokoId]),
     db.query('SELECT data FROM preferensi WHERE toko_id = ?', [tokoId]),
     db.query('SELECT id, nama, ikon FROM kategori WHERE toko_id = ? ORDER BY id', [tokoId]),
@@ -89,6 +89,16 @@ async function getSnapshot(user) {
        WHERE p.toko_id = ? AND c.toko_id = ? AND c.pengguna_id = ? ORDER BY p.percakapan_id, p.urutan`,
       [tokoId, tokoId, user.id],
     ),
+    /* PO berisi harga beli, jadi hanya dikirim ke owner. Karyawan menerima daftar kosong. */
+    isOwner
+      ? db.query(
+        `SELECT po.*, s.nama AS pemasok_nama, s.telepon AS pemasok_telepon, s.email AS pemasok_email
+         FROM purchase_order po LEFT JOIN pemasok s ON s.id = po.pemasok_id
+         WHERE po.toko_id = ? ORDER BY po.dibuat_pada DESC, po.nomor DESC`,
+        [tokoId],
+      )
+      : Promise.resolve([]),
+    isOwner ? db.query('SELECT * FROM purchase_order_item WHERE toko_id = ? ORDER BY id', [tokoId]) : Promise.resolve([]),
   ]);
 
   const toko = tokoRows[0];
@@ -132,6 +142,23 @@ async function getSnapshot(user) {
     };
   });
 
+  const poItemsByPo = new Map();
+  poItemRows.forEach((r) => {
+    const list = poItemsByPo.get(r.purchase_order_id) || [];
+    list.push({ productId: r.produk_id, name: r.nama, unit: r.satuan, qty: r.qty, unitCost: r.harga_beli, subtotal: r.qty * (r.harga_beli || 0) });
+    poItemsByPo.set(r.purchase_order_id, list);
+  });
+  /* Purchase Order hanya ada di snapshot owner (berisi harga beli). */
+  const purchaseOrders = poRows.map((r) => {
+    const items = poItemsByPo.get(r.id) || [];
+    return {
+      id: r.id, number: r.nomor, approvalId: r.approval_id, status: r.status, method: r.metode || null, target: r.tujuan || '',
+      sentAt: toIso(r.dikirim_pada), createdAt: toIso(r.dibuat_pada), createdBy: r.dibuat_oleh || '',
+      supplier: { id: r.pemasok_id || null, name: r.pemasok_nama || '', phone: r.pemasok_telepon || '', email: r.pemasok_email || '' },
+      items, total: items.reduce((sum, i) => sum + i.subtotal, 0),
+    };
+  });
+
   const messagesByChat = new Map();
   messageRows.forEach((r) => {
     const block = parseJson(r.blok) || {};
@@ -162,6 +189,7 @@ async function getSnapshot(user) {
       previousStock: r.stok_sebelum, newStock: r.stok_sesudah, reference: r.referensi || '',
     })),
     approvals,
+    purchaseOrders,
     notifications: notifRows.map((r) => ({ id: r.id, title: r.judul, body: r.isi || '', date: toIso(r.tanggal), read: !!r.dibaca, forRole: r.untuk_peran || null })),
     /* Nilai penjualan pada log aktivitas tidak ditampilkan untuk karyawan. */
     activities: actRows.map((r) => ({

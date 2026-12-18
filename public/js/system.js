@@ -158,7 +158,7 @@ NADI.ready.then(() => {
   /* --- Notifikasi --- */
   function notifications() {
     let filter = '';
-    const targetFor = (n) => (n.title.startsWith('Permintaan bergabung') ? 'settings.html?tab=tim' : n.title.startsWith('Rekomendasi') || n.title.startsWith('Produk baru') || n.title.startsWith('Pengajuan') ? 'approvals.html' : n.title.startsWith('Stok habis') ? 'products.html?status=Habis' : n.title.startsWith('Stok') ? 'products.html?status=Menipis' : '');
+    const targetFor = (n) => (n.title.startsWith('Permintaan bergabung') ? 'settings.html?tab=tim' : n.title.startsWith('Rekomendasi') || n.title.startsWith('Produk baru') || n.title.startsWith('Pengajuan') || n.title.startsWith('Purchase Order') ? 'approvals.html' : n.title.startsWith('Stok habis') ? 'products.html?status=Habis' : n.title.startsWith('Stok') ? 'products.html?status=Menipis' : '');
     function render() {
       const all = [...S.myNotifications()].sort((a, b) => b.date.localeCompare(a.date));
       const unread = all.filter((n) => !n.read).length;
@@ -200,7 +200,7 @@ NADI.ready.then(() => {
   /* --- Log Aktivitas --- */
   function activityLogs() {
     let current = 1;
-    const TYPES = { sale: 'Penjualan', stock: 'Stok', product: 'Produk', ai: 'AI & persetujuan', team: 'Tim' };
+    const TYPES = { sale: 'Penjualan', stock: 'Stok', product: 'Produk', ai: 'AI & persetujuan', purchase: 'Pembelian & PO', team: 'Tim' };
     $('#type').innerHTML = options([['', 'Semua jenis'], ...Object.entries(TYPES)], '');
     function render() {
       const q = $('#q').value.trim().toLowerCase(), type = $('#type').value;

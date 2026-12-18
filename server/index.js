@@ -31,6 +31,7 @@ app.use('/api/data', require('./routes/data'));
 app.use('/api/team', require('./routes/team'));
 app.use('/api/invoices', require('./routes/invoices'));
 app.use('/api/approvals', require('./routes/approvals'));
+app.use('/api/purchase-orders', require('./routes/purchaseOrders'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/chats', require('./routes/chats'));
 app.use('/api/agent', require('./routes/agent'));

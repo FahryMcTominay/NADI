@@ -17,6 +17,7 @@ NADI.db = (() => {
     sales: [],
     stockMovements: [],
     approvals: [],
+    purchaseOrders: [],
     notifications: [],
     activities: [],
     chatHistory: [],
@@ -94,6 +95,11 @@ NADI.db = (() => {
   };
   const decideApproval = (id, status, reason = '') => send('post', `/api/approvals/${enc(id)}/decide`, { status, reason });
 
+  /* --- Purchase Order (dibuat setelah Approved; kontak pemasok & pengiriman hanya owner) --- */
+  const createPurchaseOrders = (approvalId) => send('post', `/api/approvals/${enc(approvalId)}/purchase-orders`);
+  const saveSupplier = (poId, values) => send('put', `/api/purchase-orders/${enc(poId)}/supplier`, values);
+  const sendPurchaseOrder = (poId, method) => send('post', `/api/purchase-orders/${enc(poId)}/send`, { method });
+
   /* --- Notifikasi --- */
   const markNotification = (id, read) => send('patch', `/api/notifications/${enc(id)}`, { read: !!read });
   const markAllNotificationsRead = () => send('post', '/api/notifications/read-all');
@@ -116,6 +122,7 @@ NADI.db = (() => {
     saveCategory, deleteCategory, saveProduct, deleteProduct, adjustStock, proposeProduct,
     createInvoice, setInvoiceStatus, cancelInvoice,
     createRecommendation, submitRecommendation, decideApproval,
+    createPurchaseOrders, saveSupplier, sendPurchaseOrder,
     markNotification, markAllNotificationsRead, removeNotification,
     createChat, addChatMessage, respondChat, setChatApproval, deleteChat,
   };

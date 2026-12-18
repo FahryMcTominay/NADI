@@ -4,6 +4,7 @@ const db = require('../db');
 const { httpError } = require('../lib/httpError');
 const { nowStamp, newId, prefsFromRow, addNotification, addActivity, soldQty, suggestQty, parseJson } = require('./snapshot');
 const { cleanProduct, assertCategory } = require('./productService');
+const purchaseOrderService = require('./purchaseOrderService');
 
 /* "Pesan Ulang" pada satu produk: buat draf rekomendasi Pending dengan jumlah saran dari server. */
 async function createRecommendation(user, body) {
@@ -151,6 +152,11 @@ async function decideApproval(user, id, body) {
     );
     const label = approval.jenis === 'product' ? 'Produk baru' : 'Rekomendasi';
     const verb = status === 'Approved' ? 'disetujui' : 'ditolak';
+    /* Aksi permanen setelah persetujuan: PO dibuat dari item approval, dikelompokkan per pemasok.
+       Stok TIDAK diubah di sini; barang masuk dicatat terpisah saat barang benar-benar datang. */
+    if (approval.jenis === 'purchase' && status === 'Approved') {
+      await purchaseOrderService.createForApproval(connection, user.toko.id, approval, user.name);
+    }
     await addNotification(connection, user.toko.id, { title: `${label} ${verb}`, body: approval.judul, stamp });
     await addActivity(connection, user.toko.id, { by: user.name, type: 'ai', title: `${label} ${verb}`, detail: approval.judul, stamp });
   });
