@@ -2,7 +2,8 @@
    pembatalan oleh owner (stok dikembalikan), dan perubahan status pembayaran. */
 const db = require('../db');
 const { httpError } = require('../lib/httpError');
-const { nowStamp, rupiahText, newId, prefsFromRow, addNotification, addActivity } = require('./snapshot');
+const { nowStamp, rupiahText, newId, prefsFromRow, addActivity } = require('./snapshot');
+const { recordLowStock, sendEmails } = require('./stockAlertService');
 
 const PAYMENT_METHODS = ['Tunai', 'Transfer', 'QRIS'];
 const PAYMENT_STATUSES = ['Lunas', 'Belum Lunas'];
@@ -28,12 +29,12 @@ async function createInvoice(user, body) {
     wanted.set(productId, (wanted.get(productId) || 0) + qty);
   });
 
-  return db.withTransaction(async (connection) => {
+  const result = await db.withTransaction(async (connection) => {
     const now = new Date();
     const stamp = nowStamp(now);
     const ids = [...wanted.keys()].sort();
     const [productRows] = await connection.query(
-      'SELECT id, nama, satuan, harga_jual, stok, stok_minimum FROM produk WHERE toko_id = ? AND id IN (?) ORDER BY id FOR UPDATE',
+      'SELECT id, nama, satuan, harga_jual, stok, stok_minimum, pemasok FROM produk WHERE toko_id = ? AND id IN (?) ORDER BY id FOR UPDATE',
       [user.toko.id, ids],
     );
     const products = new Map(productRows.map((p) => [p.id, p]));
@@ -67,6 +68,7 @@ async function createInvoice(user, body) {
 
     const [prefRows] = await connection.query('SELECT data FROM preferensi WHERE toko_id = ?', [user.toko.id]);
     const prefs = prefsFromRow(prefRows[0]);
+    const alerts = [];
 
     for (const line of items) {
       const after = line.before - line.qty;
@@ -81,16 +83,26 @@ async function createInvoice(user, body) {
         [newId('MOV'), user.toko.id, line.productId, stamp, -line.qty, line.before, after, number],
       );
       const product = products.get(line.productId);
-      if (prefs.stockAlerts && after < product.stok_minimum && line.before >= product.stok_minimum) {
-        await addNotification(connection, user.toko.id, {
-          title: `${after ? 'Stok menipis' : 'Stok habis'}: ${line.name}`, body: `Sisa ${after} ${line.unit}.`, stamp,
-        });
-      }
+      const alert = await recordLowStock(connection, {
+        tokoId: user.toko.id,
+        product: { id: product.id, name: product.nama, unit: product.satuan, minStock: product.stok_minimum, supplier: product.pemasok },
+        before: line.before,
+        after,
+        stamp,
+        prefs,
+        now,
+      });
+      if (alert) alerts.push(alert);
     }
 
     await addActivity(connection, user.toko.id, { by: user.name, type: 'sale', title: `Penjualan baru · ${number}`, detail: rupiahText(total), stamp });
-    return { id: number, number };
+    return { id: number, number, alerts };
   });
+  /* Email alert dikirim setelah transaksi commit; kegagalan SMTP tidak membatalkan penjualan. */
+  if (result.alerts.length) {
+    try { await sendEmails(result.alerts); } catch (error) { console.error('NADI alert stok: email gagal dikirim:', error.message); }
+  }
+  return { id: result.id, number: result.number };
 }
 
 async function cancelInvoice(user, id) {

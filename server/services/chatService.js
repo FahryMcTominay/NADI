@@ -66,4 +66,14 @@ async function removeConversation(user, chatId) {
   if (!result.affectedRows) throw httpError(404, 'Percakapan tidak ditemukan.');
 }
 
-module.exports = { createConversation, addMessage, setMessageApproval, removeConversation };
+/* Hapus semua riwayat percakapan milik akun non-owner (AI Agent kini khusus owner).
+   Pesan ikut terhapus lewat foreign key ON DELETE CASCADE pada tabel pesan. */
+async function purgeEmployeeChats() {
+  const result = await db.query(
+    `DELETE p FROM percakapan p JOIN pengguna u ON u.id = p.pengguna_id AND u.toko_id = p.toko_id
+     WHERE u.peran <> 'owner'`,
+  );
+  return result.affectedRows || 0;
+}
+
+module.exports = { createConversation, addMessage, setMessageApproval, removeConversation, purgeEmployeeChats };

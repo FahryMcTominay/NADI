@@ -4,7 +4,8 @@
    - karyawan: hanya mengajukan produk baru (lewat approval) dan mencatat penerimaan barang. */
 const db = require('../db');
 const { httpError } = require('../lib/httpError');
-const { nowStamp, newId, addNotification, addActivity } = require('./snapshot');
+const { nowStamp, newId, prefsFromRow, addNotification, addActivity } = require('./snapshot');
+const { recordLowStock, sendEmails } = require('./stockAlertService');
 
 const MAX_IMAGE_CHARS = 400000;
 
@@ -140,14 +141,17 @@ async function adjustStock(user, productId, body) {
   /* Karyawan hanya boleh mencatat barang masuk dari pembelian. */
   if (user.role !== 'owner' && !(qty > 0 && type === 'Pembelian')) throw httpError(403, 'Karyawan hanya dapat mencatat penerimaan barang.');
 
-  await db.withTransaction(async (connection) => {
-    const [rows] = await connection.query('SELECT id, nama, satuan, stok FROM produk WHERE id = ? AND toko_id = ? FOR UPDATE', [productId, user.toko.id]);
+  const alerts = await db.withTransaction(async (connection) => {
+    const [rows] = await connection.query('SELECT id, nama, satuan, stok, stok_minimum, pemasok FROM produk WHERE id = ? AND toko_id = ? FOR UPDATE', [productId, user.toko.id]);
     const product = rows[0];
     if (!product) throw httpError(404, 'Produk tidak ditemukan.');
     const before = product.stok;
     const after = before + qty;
     if (after < 0) throw httpError(400, 'Stok tidak mencukupi.');
-    const stamp = nowStamp();
+    const now = new Date();
+    const stamp = nowStamp(now);
+    const [prefRows] = await connection.query('SELECT data FROM preferensi WHERE toko_id = ?', [user.toko.id]);
+    const prefs = prefsFromRow(prefRows[0]);
     await connection.query('UPDATE produk SET stok = ? WHERE id = ? AND toko_id = ?', [after, product.id, user.toko.id]);
     await connection.query(
       `INSERT INTO pergerakan_stok (id, toko_id, produk_id, nama_produk, tanggal, jenis, qty, stok_sebelum, stok_sesudah, referensi)
@@ -157,7 +161,20 @@ async function adjustStock(user, productId, body) {
     await addActivity(connection, user.toko.id, {
       by: user.name, type: 'stock', title: `Stok diperbarui · ${product.nama}`, detail: `${before} → ${after} ${product.satuan}`, stamp,
     });
+    const alert = await recordLowStock(connection, {
+      tokoId: user.toko.id,
+      product: { id: product.id, name: product.nama, unit: product.satuan, minStock: product.stok_minimum, supplier: product.pemasok },
+      before,
+      after,
+      stamp,
+      prefs,
+      now,
+    });
+    return alert ? [alert] : [];
   });
+  if (alerts.length) {
+    try { await sendEmails(alerts); } catch (error) { console.error('NADI alert stok: email gagal dikirim:', error.message); }
+  }
 }
 
 /* --- Pengajuan produk baru oleh karyawan (baru masuk inventori setelah disetujui owner) --- */

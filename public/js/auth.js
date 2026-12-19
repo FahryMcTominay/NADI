@@ -5,7 +5,7 @@ window.NADI = window.NADI || {};
 
 NADI.auth = (() => {
   /* Halaman yang tidak boleh dibuka karyawan. Server tetap memeriksa ulang peran pada setiap permintaan data. */
-  const OWNER_ONLY = ['edit-product', 'sales-history', 'activity-logs'];
+  const OWNER_ONLY = ['edit-product', 'sales-history', 'activity-logs', 'ai-chat'];
   let current = null;
 
   const user = () => current;

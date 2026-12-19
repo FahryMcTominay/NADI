@@ -1,5 +1,7 @@
 /* Membaca environment variable sekali di awal.
    File ini tidak menyimpan rahasia apa pun; semua nilai datang dari .env. */
+/* Semua tanggal & jam bisnis memakai WIB (Asia/Jakarta), termasuk saat server hosting berzona UTC. */
+process.env.TZ = 'Asia/Jakarta';
 const path = require('node:path');
 const fs = require('node:fs');
 const dotenv = require('dotenv');
@@ -67,6 +69,15 @@ const agent = {
 /* Uji koneksi LLM boleh dimatikan di hosting agar kuota tidak dipakai orang lain. */
 const allowLlmTest = process.env.ALLOW_LLM_TEST ? process.env.ALLOW_LLM_TEST === 'true' : !isProd;
 
+/* Laporan bulanan otomatis: aktif default di production; di lokal hanya bila diminta lewat .env. */
+const monthlyReport = {
+  enabled: process.env.MONTHLY_REPORT_ENABLED ? process.env.MONTHLY_REPORT_ENABLED === 'true' : isProd,
+  hour: Math.min(23, envInt('MONTHLY_REPORT_HOUR', 8)), /* jam WIB (0-23) */
+};
+const port = Number(process.env.PORT) || 3000;
+/* Alamat publik untuk tautan di email. Produksi: isi APP_URL=https://domainanda.com */
+const appUrl = ((process.env.APP_URL || '').trim() || `http://localhost:${port}`).replace(/\/+$/, '');
+
 /* Database MySQL/MariaDB (Laragon/XAMPP lokal: root tanpa sandi). */
 const db = {
   host: process.env.DB_HOST || '127.0.0.1',
@@ -93,12 +104,14 @@ module.exports = {
   mailConfigured,
   root: ROOT,
   publicDir: path.join(ROOT, 'public'),
-  port: Number(process.env.PORT) || 3000,
+  port,
+  appUrl,
   nodeEnv,
   isProd,
   allowLlmTest,
   llmProviders,
   agent,
+  monthlyReport,
   version: require(path.join(ROOT, 'package.json')).version,
   hasEnvFile: fs.existsSync(path.join(ROOT, '.env')),
 };

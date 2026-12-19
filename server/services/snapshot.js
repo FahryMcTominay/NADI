@@ -82,13 +82,16 @@ async function getSnapshot(user) {
     db.query('SELECT * FROM aktivitas WHERE toko_id = ? ORDER BY tanggal DESC, id DESC', [tokoId]),
     db.query('SELECT * FROM penjualan_bulanan WHERE toko_id = ? ORDER BY bulan', [tokoId]),
     isOwner ? db.query('SELECT id, nama, email, peran, status FROM pengguna WHERE toko_id = ? ORDER BY dibuat_pada, id', [tokoId]) : Promise.resolve([]),
-    db.query('SELECT * FROM percakapan WHERE toko_id = ? AND pengguna_id = ? ORDER BY diperbarui_pada DESC, id DESC', [tokoId, user.id]),
-    db.query(
-      `SELECT p.percakapan_id, p.urutan, p.peran, p.teks, p.tanggal, p.blok, p.lampiran
-       FROM pesan p JOIN percakapan c ON c.id = p.percakapan_id
-       WHERE p.toko_id = ? AND c.toko_id = ? AND c.pengguna_id = ? ORDER BY p.percakapan_id, p.urutan`,
-      [tokoId, tokoId, user.id],
-    ),
+    /* AI Agent Chat hanya untuk owner; karyawan tidak menerima riwayat percakapan. */
+    isOwner ? db.query('SELECT * FROM percakapan WHERE toko_id = ? AND pengguna_id = ? ORDER BY diperbarui_pada DESC, id DESC', [tokoId, user.id]) : Promise.resolve([]),
+    isOwner
+      ? db.query(
+        `SELECT p.percakapan_id, p.urutan, p.peran, p.teks, p.tanggal, p.blok, p.lampiran
+         FROM pesan p JOIN percakapan c ON c.id = p.percakapan_id
+         WHERE p.toko_id = ? AND c.toko_id = ? AND c.pengguna_id = ? ORDER BY p.percakapan_id, p.urutan`,
+        [tokoId, tokoId, user.id],
+      )
+      : Promise.resolve([]),
     /* PO berisi harga beli, jadi hanya dikirim ke owner. Karyawan menerima daftar kosong. */
     isOwner
       ? db.query(

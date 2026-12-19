@@ -1,12 +1,13 @@
 /* Riwayat percakapan AI milik pengguna yang sedang masuk. */
 const express = require('express');
 const wrap = require('../lib/wrap');
-const { requireAuth } = require('../middleware/auth');
+const { requireOwner } = require('../middleware/auth');
 const chatService = require('../services/chatService');
 const { respondSnapshot } = require('../services/snapshot');
 
+/* Riwayat percakapan AI hanya untuk owner. */
 const router = express.Router();
-router.use(requireAuth);
+router.use(requireOwner);
 
 router.post('/', wrap(async (req, res) => {
   const chat = await chatService.createConversation(req.user, req.body);

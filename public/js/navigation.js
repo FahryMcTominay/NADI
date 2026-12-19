@@ -31,8 +31,11 @@ NADI.nav = (() => {
 
   const isOwner = () => NADI.auth.isOwner();
   const OWNER_ONLY_IDS = ['sales-history', 'settings-bisnis'];
+  const OWNER_ONLY_MENU = ['ai-chat'];
   const visible = (c) => isOwner() || !OWNER_ONLY_IDS.includes(c.id);
-  const menu = () => MENU.map((m) => (m.children ? { ...m, children: m.children.filter(visible).map((c) => (c.id === 'add-product' && !isOwner() ? { ...c, label: 'Ajukan Produk' } : c)) } : m));
+  const menu = () => MENU
+    .filter((m) => isOwner() || !OWNER_ONLY_MENU.includes(m.id))
+    .map((m) => (m.children ? { ...m, children: m.children.filter(visible).map((c) => (c.id === 'add-product' && !isOwner() ? { ...c, label: 'Ajukan Produk' } : c)) } : m));
 
   const root = () => document.body.dataset.root || '';
   const url = (href) => root() + href;
@@ -42,7 +45,8 @@ NADI.nav = (() => {
       const tab = new URLSearchParams(location.search).get('tab');
       return isOwner() && (!tab || ['bisnis', 'tim', 'ai'].includes(tab)) ? 'settings-bisnis' : 'settings-akun';
     }
-    return { 'product-detail': 'products', 'edit-product': 'products', 'invoice-detail': 'invoices', 'approval-detail': 'ai-chat', 'purchase-order': 'ai-chat', approvals: 'ai-chat' }[page] || page;
+    const mapped = { 'product-detail': 'products', 'edit-product': 'products', 'invoice-detail': 'invoices', 'approval-detail': 'ai-chat', 'purchase-order': 'ai-chat', approvals: 'ai-chat' }[page] || page;
+    return mapped === 'ai-chat' && !isOwner() ? 'beranda' : mapped;
   }
 
   function sidebarHTML() {
@@ -95,11 +99,12 @@ NADI.nav = (() => {
 
   function bottomHTML() {
     const a = activeId();
+    const childIds = (id) => MENU.find((m) => m.id === id).children.map((c) => c.id);
     const tabs = [
       ['Beranda', 'house', 'dashboard.html', ['beranda']],
-      ['AI Chat', 'bot', 'pages/ai-chat.html', ['ai-chat']],
-      ['Inventori', 'box', 'pages/products.html', MENU[2].children.map((c) => c.id)],
-      ['Invoices', 'file-text', 'pages/invoices.html', MENU[3].children.map((c) => c.id)],
+      ...(isOwner() ? [['AI Chat', 'bot', 'pages/ai-chat.html', ['ai-chat']]] : []),
+      ['Inventori', 'box', 'pages/products.html', childIds('inventori')],
+      ['Invoices', 'file-text', 'pages/invoices.html', childIds('invoices-group')],
     ];
     const page = document.body.dataset.page;
     const inMenu = ['approvals', 'approval-detail', 'purchase-order', 'notifications', 'activity-logs', 'settings'].includes(page);

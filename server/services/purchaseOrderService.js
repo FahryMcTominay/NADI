@@ -7,6 +7,7 @@ const db = require('../db');
 const { httpError } = require('../lib/httpError');
 const { nowStamp, newId, rupiahText, addNotification, addActivity } = require('./snapshot');
 const { sendMail } = require('./mailer');
+const { normalizePhone } = require('../lib/phone');
 
 const EMAIL_RULE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RULE = /^[0-9+\-\s()]{8,20}$/;
@@ -14,16 +15,6 @@ const NO_SUPPLIER = 'Tanpa pemasok';
 
 const esc = (value) => String(value == null ? '' : value)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-/* 0812-3456-7890 / +62 812 3456 7890 -> 6281234567890 (format wa.me). */
-function normalizePhone(raw) {
-  let digits = String(raw || '').replace(/[^0-9]/g, '');
-  if (!digits) return '';
-  if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
-  else if (digits.startsWith('8')) digits = `62${digits}`;
-  if (!digits.startsWith('62') || digits.length < 10 || digits.length > 15) return '';
-  return digits;
-}
 
 const dayStamp = (stamp) => stamp.slice(0, 10).replace(/-/g, '');
 const dateText = (stamp) => `${stamp.slice(8, 10)}/${stamp.slice(5, 7)}/${stamp.slice(0, 4)}`;

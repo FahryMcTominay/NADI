@@ -277,6 +277,19 @@ CREATE TABLE IF NOT EXISTS penjualan_bulanan (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Sesi login: cookie berisi token acak; database hanya menyimpan hash SHA-256-nya.
+-- Catatan laporan bulanan yang sudah dikirim per toko (mencegah kirim ganda & untuk coba ulang).
+CREATE TABLE IF NOT EXISTS laporan_terkirim (
+  toko_id INT UNSIGNED NOT NULL,
+  bulan CHAR(7) NOT NULL,
+  status ENUM('Mengirim','Terkirim','Gagal') NOT NULL DEFAULT 'Mengirim',
+  percobaan INT NOT NULL DEFAULT 1,
+  terakhir_coba DATETIME NOT NULL,
+  dikirim_pada DATETIME NULL,
+  pesan VARCHAR(255) NULL,
+  PRIMARY KEY (toko_id, bulan),
+  CONSTRAINT fk_laporan_toko FOREIGN KEY (toko_id) REFERENCES toko (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS sesi (
   token_hash CHAR(64) NOT NULL,
   pengguna_id VARCHAR(32) NOT NULL,

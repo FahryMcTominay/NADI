@@ -5,6 +5,8 @@ const cookieParser = require('cookie-parser');
 const config = require('./config');
 const sameOrigin = require('./middleware/sameOrigin');
 const { attachUser } = require('./middleware/auth');
+const chatService = require('./services/chatService');
+const monthlyReportService = require('./services/monthlyReportService');
 
 const app = express();
 app.disable('x-powered-by');
@@ -62,4 +64,9 @@ app.listen(config.port, () => {
       : 'LLM: belum dikonfigurasi (isi .env)',
   );
   if (!config.hasEnvFile) console.warn('NADI: file .env belum ada. Salin .env.example menjadi .env.');
+  /* Kebijakan: hapus riwayat AI karyawan yang mungkin tersisa dari versi sebelumnya. */
+  chatService.purgeEmployeeChats()
+    .then((count) => { if (count) console.log(`Riwayat AI karyawan dihapus: ${count} percakapan.`); })
+    .catch((error) => console.error('Gagal membersihkan riwayat AI karyawan:', error.message));
+  monthlyReportService.startScheduler();
 });
