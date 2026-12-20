@@ -53,7 +53,8 @@ NADI.ready.then(() => {
         $$('[data-stat]').forEach((el) => { el.textContent = NADI.utils.number(st[el.dataset.stat] ?? 0); });
       }).catch(() => { /* angka tetap "-" bila server tidak bisa dihubungi */ });
       if (!auth.user()) return;
-      $('#demo').href = 'dashboard.html';
+      $('#hero-start').href = 'dashboard.html';
+      $('#hero-start').textContent = 'Buka Dasbor';
       $('#signin').textContent = 'Buka Aplikasi'; $('#signin').href = 'dashboard.html';
       $('#start').hidden = true;
     },

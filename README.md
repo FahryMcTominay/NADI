@@ -45,7 +45,7 @@ Prasyarat: Node.js 22 atau lebih baru dan MySQL/MariaDB (Laragon atau XAMPP) sed
   - `server/lib/phone.js` normalisasi nomor telepon Indonesia ke format `62...` untuk tautan `wa.me`
 
 ## Masuk
-Akun contoh (sandi `nadi1234`): owner `budi@tanimakmur.id`, karyawan `sari@tanimakmur.id`, dan `agus@tanimakmur.id` (menunggu persetujuan).
+Akun contoh hanya dibuat oleh `npm run db:seed` untuk pengembangan lokal (sandi `nadi1234`): owner `budi@tanimakmur.id`, karyawan `sari@tanimakmur.id`, dan `agus@tanimakmur.id` (menunggu persetujuan). Kredensial ini **tidak ditampilkan** di halaman masuk dan tidak boleh dipakai di produksi.
 Login, pendaftaran, lupa sandi, dan ubah sandi diverifikasi server: kata sandi di-hash bcrypt, sesi memakai cookie `HttpOnly`, dan kode OTP 6 digit dikirim lewat email (berlaku 5 menit, maksimal 5 percobaan, kirim ulang setelah 30 detik). Pendaftaran owner membuat toko baru beserta kode toko; pendaftaran karyawan memakai kode toko dan menunggu persetujuan owner. Bila SMTP belum diisi di `.env`, permintaan kode ditolak dengan pesan "Pengiriman email belum dikonfigurasi di server."
 
 ## Catatan
@@ -92,7 +92,7 @@ Login, pendaftaran, lupa sandi, dan ubah sandi diverifikasi server: kata sandi d
 
 ## Peran Owner dan Karyawan
 - Owner membuat toko dan mendapat **Kode Toko** (Pengaturan > Tim). Karyawan mendaftar dengan kode itu, lalu berstatus *menunggu* sampai owner menyetujui. Owner juga dapat menolak, menonaktifkan, mereset sandi, dan mengganti kode.
-- Akun contoh (sandi `nadi1234`): owner `budi@tanimakmur.id`, karyawan `sari@tanimakmur.id`, dan `agus@tanimakmur.id` yang masih menunggu persetujuan.
+- Akun contoh dari `db:seed` (khusus pengembangan lokal, sandi `nadi1234`): owner `budi@tanimakmur.id`, karyawan `sari@tanimakmur.id`, dan `agus@tanimakmur.id` yang masih menunggu persetujuan. Jangan dijalankan/dipertahankan di produksi.
 - Karyawan: melihat stok, membuat invoice, mencatat barang masuk, dan mengusulkan pembelian/produk baru. **AI Agent Chat hanya untuk owner** (menu, halaman, endpoint, dan riwayat chat karyawan sudah dihapus/diblokir di server). Karyawan tidak bisa menyetujui, melihat omzet, margin, atau harga beli, mengubah atau menghapus produk, dan membuka log aktivitas.
 - **Status migrasi (Tahap 3 selesai):** login, logout, pendaftaran akun (OTP email), lupa/reset sandi, ubah sandi, dan **semua data bisnis** sudah diverifikasi server. Setiap query memfilter `toko_id` dari sesi, sehingga toko lain tidak bisa melihat atau mengubah data. Penyaringan data keuangan untuk karyawan dilakukan di server: karyawan tidak menerima harga beli, omzet bulanan, estimasi biaya rekomendasi, detail penjualan di log aktivitas, maupun daftar pengguna. Catatan jujur: total/subtotal/diskon per invoice tetap dikirim ke karyawan karena diperlukan layar kasir dan detail invoice; angka itu tidak mencakup harga beli atau margin. Persetujuan karyawan baru sudah lewat server (halaman Pengaturan > Tim).
 - **Status migrasi (Tahap 5 selesai):** Tahap 4 sudah memakai agen LLM nyata (tool calling + langkah proses di UI) dengan kuota anti-penyalahgunaan. Tahap 5 menambahkan aksi permanen setelah persetujuan: Purchase Order per pemasok, dokumen siap cetak, kontak pemasok, serta pengiriman via WhatsApp (`wa.me`) atau email (SMTP). Stok tetap tidak berubah oleh PO. Karyawan tidak dapat membuat/melihat/mengirim PO.

@@ -37,7 +37,6 @@ html { scroll-behavior: smooth; }
 .auth__row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); font-size: var(--fs-sm); }
 .auth a:not(.brand) { color: var(--emerald-800); font-weight: 700; }
 .auth__foot { font-size: var(--fs-sm); color: var(--muted); text-align: center; }
-.demo { margin-top: var(--s-3); padding: var(--s-3); border-radius: var(--r-btn); background: var(--warning-bg); color: var(--warning-text); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .otp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-2); }
 .otp .input { padding: 0; min-height: 52px; text-align: center; font-size: var(--fs-xl); font-weight: 700; }
 
