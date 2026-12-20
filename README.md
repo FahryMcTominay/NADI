@@ -7,7 +7,7 @@ Prasyarat: Node.js 22 atau lebih baru dan MySQL/MariaDB (Laragon atau XAMPP) sed
 2. `npm install`
 3. `npm run db:setup` lalu `npm run db:seed` (membuat database `nadi`, tabel, dan data contoh).
 4. `npm start`, lalu buka http://localhost:3000
-5. Uji cepat: `npm run test:llm`, atau buka `/api/health` dan `/api/health/llm`.
+5. Uji cepat: `npm run test:llm`, `npm run test:mail` (cek koneksi SMTP; tambah `-- alamat@tujuan.com` untuk kirim email uji), atau buka `/api/health` dan `/api/health/llm`.
 
 ## Struktur
 - `public/` frontend statis yang dilayani server
@@ -40,7 +40,7 @@ Prasyarat: Node.js 22 atau lebih baru dan MySQL/MariaDB (Laragon atau XAMPP) sed
   - `server/services/agentGuard.js` penjaga kuota anti-penyalahgunaan (jeda, batas harian, batas global, TPM)
   - `server/routes/` `health.js`, `auth.js`, `public.js`, `data.js`, `team.js`, `catalog.js`, `invoices.js`, `approvals.js`, `purchaseOrders.js`, `notifications.js`, `chats.js`, `agent.js`
   - `public/pages/purchase-order.html` + `public/js/purchase-order.js` + `public/css/pages/purchase-order.css` dokumen PO siap cetak, kontak pemasok, tombol kirim
-  - `server/scripts/` `setup-db.js`, `seed.js`, `test-llm.js`
+  - `server/scripts/` `setup-db.js`, `seed.js`, `test-llm.js`, `test-mail.js`
   - `server/lib/seedData.js` memuat `public/js/data.js` agar data contoh tidak diduplikasi
   - `server/lib/phone.js` normalisasi nomor telepon Indonesia ke format `62...` untuk tautan `wa.me`
 

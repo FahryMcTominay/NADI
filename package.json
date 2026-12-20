@@ -11,6 +11,7 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "test:llm": "node server/scripts/test-llm.js",
+    "test:mail": "node server/scripts/test-mail.js",
     "db:setup": "node server/scripts/setup-db.js",
     "db:seed": "node server/scripts/seed.js"
   },
