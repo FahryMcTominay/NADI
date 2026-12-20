@@ -65,7 +65,7 @@ NADI.nav = (() => {
     }).join('');
     return `
       <div class="sidebar__brand">
-        <a href="${url('dashboard.html')}" class="brand"><span class="brand__mark">${icon('activity')}</span><span class="brand__name">NADI</span></a>
+        <a href="${url('dashboard.html')}" class="brand"><span class="brand__mark"><img src="${url('logo_web.jpeg')}" alt=""></span><span class="brand__name">NADI</span></a>
         <button type="button" class="icon-btn" data-collapse aria-label="Ciutkan atau lebarkan sidebar">${icon('panel-left')}</button>
       </div>
       <nav aria-label="Menu utama"><ul class="nav">${items}</ul></nav>

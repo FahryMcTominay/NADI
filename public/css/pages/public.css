@@ -1,7 +1,8 @@
 /* Landing page dan halaman autentikasi */
 html { scroll-behavior: smooth; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; color: var(--forest-900); }
-.brand__mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-btn); background: var(--emerald-800); color: var(--white); }
+.brand__mark { display: grid; place-items: center; width: 32px; height: 32px; overflow: hidden; border-radius: var(--r-btn); background: var(--emerald-800); color: var(--white); }
+.brand__mark img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 
 .landing { background: var(--white); }
 .wrap { width: min(1040px, 100% - 40px); margin-inline: auto; }
