@@ -7,6 +7,9 @@ node_modules/
 *.log
 npm-debug.log*
 
+# Catatan/berkas lokal yang tidak dipublikasikan
+docs/
+
 # Sistem operasi
 .DS_Store
 Thumbs.db

@@ -67,6 +67,9 @@ async function updateAccount(user, body) {
   const email = String(body?.email || '').trim().toLowerCase();
   if (name.length < 2 || name.length > 80) throw httpError(400, 'Nama harus 2–80 karakter.');
   if (!EMAIL_RULE.test(email) || email.length > 160) throw httpError(400, 'Email tidak valid.');
+  if (user.email === 'demo@agsiry.site' && email !== user.email) {
+    throw httpError(403, 'Email akun demo tidak bisa diubah.');
+  }
   const taken = await db.one('SELECT id FROM pengguna WHERE email = ? AND id <> ?', [email, user.id]);
   if (taken) throw httpError(400, 'Email sudah terdaftar.');
   await db.query('UPDATE pengguna SET nama = ?, email = ? WHERE id = ? AND toko_id = ?', [name, email, user.id, user.toko.id]);

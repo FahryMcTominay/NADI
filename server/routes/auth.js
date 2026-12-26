@@ -49,6 +49,9 @@ router.post('/logout', async (req, res, next) => {
 
 router.post('/change-password', requireAuth, async (req, res, next) => {
   try {
+    if (req.user.email === 'demo@agsiry.site') {
+      throw httpError(403, 'Sandi akun demo tidak bisa diubah.');
+    }
     const { current, next: nextPassword } = req.body || {};
     await authService.changePassword(req.user.id, current, nextPassword);
     res.json({ ok: true });
